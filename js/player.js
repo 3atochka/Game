@@ -3,8 +3,13 @@
 // ===== Гравець: постріли, корпус (життя), щит, кабіна від першої особи =====
 
 let fireCooldown = 0;
-let shieldActive = false;
-let spaceHeld = false;
+// ----- Автощит -----
+// Щит працює сам: приймає удари, поки є заряд; корпус страждає, лише коли щит пробито.
+// Якщо SHIELD_DELAY секунд не отримувати шкоди — щит заряджається (повністю за ~6 с).
+const SHIELD_ABSORB = 4;           // скільки заряду щита коштує 1 одиниця шкоди (плазма — ~3 удари)
+const SHIELD_DELAY = 3;            // с без шкоди, після яких починається заряджання
+const SHIELD_RECHARGE = 100 / 6;   // заряду за секунду
+let shieldCooldown = 0;
 let alarmTimer = 0;
 
 let shieldEl = document.getElementById("shield");
@@ -84,8 +89,8 @@ function shoot(mx, my) {
         return;
     }
 
-    if (shieldActive || fireCooldown > 0) {
-        return; // під щитом стріляти не можна
+    if (fireCooldown > 0) {
+        return; // гармати ще перезаряджаються
     }
     fireCooldown = 0.13;
 
@@ -160,15 +165,28 @@ function playerDamage(amount) {
     if (!gameRunning) {
         return;
     }
-    if (shieldActive) {
-        state.energy = Math.max(0, state.energy - amount * 1.5);
+    shieldCooldown = SHIELD_DELAY; // будь-який удар відкладає заряджання щита
+
+    // спершу удар приймає щит (якщо є заряд)
+    if (state.energy > 0) {
+        let absorbed = Math.min(amount * SHIELD_ABSORB, state.energy);
+        state.energy -= absorbed;
+        amount -= absorbed / SHIELD_ABSORB; // те, що щит не втримав, піде в корпус
         restartClass(shieldEl, "block");
         setTimeout(function () {
             shieldEl.classList.remove("block");
         }, 150);
-        observer.emit("blocked");
-        return;
+        if (state.energy <= 0.01) {
+            state.energy = 0;
+            observer.emit("shieldBroken"); // щит пробито
+        } else {
+            observer.emit("blocked");
+        }
+        if (amount < 0.5) {
+            return; // щит утримав увесь удар
+        }
     }
+
     state.hull = Math.max(0, Math.round(state.hull - amount));
     flashDanger();
     addShake(14);
@@ -182,19 +200,14 @@ function playerDamage(amount) {
 function updatePlayer(dt) {
     fireCooldown = Math.max(0, fireCooldown - dt);
 
-    // щит: тримаєш пробіл — витрачає енергію; відпустив — енергія відновлюється
-    let wasActive = shieldActive;
-    if (spaceHeld && (shieldActive ? state.energy > 0 : state.energy > 10)) {
-        shieldActive = true;
-        state.energy = Math.max(0, state.energy - 20 * dt);
-    } else {
-        shieldActive = false;
-        state.energy = Math.min(100, state.energy + 12 * dt);
+    // автощит: після SHIELD_DELAY секунд без шкоди — заряджається
+    shieldCooldown = Math.max(0, shieldCooldown - dt);
+    if (shieldCooldown === 0 && state.energy < 100) {
+        state.energy = Math.min(100, state.energy + SHIELD_RECHARGE * dt);
+        if (state.energy === 100) {
+            observer.emit("shieldRestored"); // щит знову повний
+        }
     }
-    if (shieldActive && !wasActive) {
-        observer.emit("shieldOn");
-    }
-    shieldEl.classList.toggle("active", shieldActive);
 
     if (isTouch) {
         updateTouch(dt); // черга по пальцю і повернення після ривка (touch.js)

@@ -2,7 +2,7 @@
 
 // ===== Механіки =====
 // 1. Збір ресурсів: енергоелементи 🔋 лагодять корпус, кристали 💎 заряджають EMP
-// 2. Енергощит: тримаєш ПРОБІЛ — блокує удари, але витрачає енергію і не дає стріляти
+// 2. Автощит: сам приймає удари, поки є заряд; заряджається, якщо 3 с не отримувати шкоди (player.js)
 // 3. EMP-вибух: клавіша E (5 кристалів) — знищує всіх ворогів на екрані, босу — сильна шкода
 // 4. Маневр: стрілки або WASD — корабель ухиляється від астероїдів і плазми
 // + Постріли ворогів можна збивати лазером
@@ -117,10 +117,6 @@ document.addEventListener("keydown", function (event) {
         event.preventDefault();
         keys[dir] = true;
     }
-    if (event.code === "Space") {
-        event.preventDefault();
-        spaceHeld = true;
-    }
     if (event.code === "KeyE") {
         useEmp();
     }
@@ -137,14 +133,10 @@ document.addEventListener("keyup", function (event) {
     if (dir !== null) {
         keys[dir] = false;
     }
-    if (event.code === "Space") {
-        spaceHeld = false;
-    }
 });
 
-// якщо вікно втратило фокус — щит і рух вимикаються
+// якщо вікно втратило фокус — рух вимикається
 window.addEventListener("blur", function () {
-    spaceHeld = false;
     keys.left = false;
     keys.right = false;
     keys.up = false;

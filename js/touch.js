@@ -3,39 +3,16 @@
 // ===== Сенсорне керування (телефон / планшет) =====
 // Тримаєш палець на екрані — гармати б'ють чергою туди, де палець (приціл їде за ним).
 // Швидкий свайп — корабель робить ривок-ухилення в той бік і плавно повертається в центр.
-// Кнопки: ЩИТ -> spaceHeld (як пробіл), EMP -> useEmp(), II -> togglePause(), ♪ -> toggleMusic().
-// Кожен палець обробляється окремо: можна тримати щит і водночас свайпати іншим пальцем.
+// Кнопки: EMP -> useEmp(), II -> togglePause(), ♪ -> toggleMusic(). Щит вмикається сам (player.js).
+// Кожен палець обробляється окремо: можна стріляти одним пальцем і свайпати іншим.
 
 // телефон або планшет: немає мишки, керують пальцем
 let isTouch = window.matchMedia("(hover: none) and (pointer: coarse)").matches;
 
 let touchControls = document.getElementById("touchControls");
-let shieldBtn = document.getElementById("shieldBtn");
 let empBtn = document.getElementById("empBtn");
 let musicBtn = document.getElementById("musicBtn");
 let pauseBtn = document.getElementById("pauseBtn");
-
-// кнопка, яку треба ТРИМАТИ: onDown — палець торкнувся, onUp — відпустив
-function holdButton(btn, onDown, onUp) {
-    btn.addEventListener("pointerdown", function (event) {
-        event.preventDefault(); // без "кліку мишкою" після дотику — це не постріл
-        // палець "прив'язується" до кнопки: навіть якщо з'їде вбік, ми дізнаємось, коли його прибрали
-        btn.setPointerCapture(event.pointerId);
-        btn.classList.add("pressed");
-        onDown();
-    });
-
-    function release() {
-        if (btn.classList.contains("pressed")) {
-            btn.classList.remove("pressed");
-            onUp();
-        }
-    }
-
-    btn.addEventListener("pointerup", release);
-    btn.addEventListener("pointercancel", release);
-    btn.addEventListener("lostpointercapture", release);
-}
 
 // кнопка, яку треба просто НАТИСНУТИ
 function tapButton(btn, action) {
@@ -49,12 +26,6 @@ function tapButton(btn, action) {
     });
 }
 
-// ----- Щит -----
-holdButton(shieldBtn, function () {
-    spaceHeld = true;
-}, function () {
-    spaceHeld = false;
-});
 
 // ----- Вогонь утриманням і свайп-ухилення -----
 
@@ -93,7 +64,9 @@ function touchAimEnd(event) {
     }
     delete aims[event.pointerId];
     if (lastAimId === event.pointerId) {
-        lastAimId = null;
+        // палець, за яким їхав приціл, прибрали — вогонь продовжується за іншим пальцем, що лишився на екрані
+        let left = Object.keys(aims);
+        lastAimId = left.length > 0 ? Number(left[left.length - 1]) : null;
     }
     // швидкий довгий рух — свайп
     let dx = aim.x - aim.startX;
@@ -150,7 +123,6 @@ tapButton(musicBtn, function () {
 
 // відпустити всі кнопки (пауза, вікно втратило фокус, кінець гри)
 function releaseAll() {
-    spaceHeld = false;
     aims = {};
     lastAimId = null;
     keys.left = false;

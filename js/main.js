@@ -287,6 +287,7 @@ function startGame(isNew) {
     levelPhase = "play";
     spawnTimer = 1;
     state.energy = 100;
+    shieldCooldown = 0;
     resetShip();
     gameRunning = true;
     paused = false;

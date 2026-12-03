@@ -139,8 +139,16 @@ observer.subscribe("dodge", function () {
     noise(0.25, 0.25, "bandpass", 600, 2400); // "вжух" — ривок-ухилення
 });
 
-observer.subscribe("shieldOn", function () {
-    tone("sine", 220, 660, 0.25, 0.1);
+// щит пробито: "тріск"
+observer.subscribe("shieldBroken", function () {
+    noise(0.35, 0.5, "highpass", 3000, 600);
+    tone("sawtooth", 900, 120, 0.3, 0.12);
+});
+
+// щит знову повний: короткий висхідний сигнал
+observer.subscribe("shieldRestored", function () {
+    tone("sine", 440, 880, 0.2, 0.08);
+    tone("sine", 880, 1320, 0.15, 0.06, 0.1);
 });
 
 observer.subscribe("itemPicked", function (type) {

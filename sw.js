@@ -8,7 +8,7 @@
 // Інакше телефон і далі показуватиме стару версію з кешу.
 // Якщо додаєш новий файл (картинку, скрипт) — допиши його і в список FILES.
 
-const VERSION = "v7";
+const VERSION = "v8";
 const CACHE = "star-hunter-" + VERSION;
 
 const FILES = [
