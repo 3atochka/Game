@@ -366,6 +366,10 @@ window.addEventListener("pointerdown", function (event) {
     mouse.y = event.clientY;
     lastTapTime = performance.now();
     shoot(event.clientX, event.clientY);
+    // на телефоні палець "тримає" вогонь, а свайп — ухилення (touch.js)
+    if (isTouch && event.pointerType !== "mouse") {
+        touchAimStart(event);
+    }
 });
 
 window.addEventListener("contextmenu", function (event) {

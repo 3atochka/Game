@@ -1059,41 +1059,6 @@ img {
     box-shadow: 0 0 2.5vh rgba(80, 200, 255, 0.8), inset 0 0 1.5vh rgba(150, 230, 255, 0.5);
 }
 
-/* хрестовина — зліва внизу */
-.dpad {
-    position: absolute;
-    left: max(3vw, env(safe-area-inset-left));
-    bottom: max(4vh, env(safe-area-inset-bottom));
-    display: grid;
-    grid-template-columns: repeat(3, var(--tb));
-    grid-template-rows: repeat(3, var(--tb));
-}
-
-.dpad-btn {
-    border-radius: 1.6vh;
-    font-size: calc(var(--tb) * 0.35);
-}
-
-.dpad-btn.up {
-    grid-column: 2;
-    grid-row: 1;
-}
-
-.dpad-btn.left {
-    grid-column: 1;
-    grid-row: 2;
-}
-
-.dpad-btn.right {
-    grid-column: 3;
-    grid-row: 2;
-}
-
-.dpad-btn.down {
-    grid-column: 2;
-    grid-row: 3;
-}
-
 /* щит і EMP — справа внизу, під великий палець */
 .touch-actions {
     position: absolute;

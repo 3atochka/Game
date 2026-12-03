@@ -196,6 +196,9 @@ function updatePlayer(dt) {
     }
     shieldEl.classList.toggle("active", shieldActive);
 
+    if (isTouch) {
+        updateTouch(dt); // черга по пальцю і повернення після ривка (touch.js)
+    }
     updateShip(dt);
 
     // тривога при низькому корпусі
@@ -247,8 +250,10 @@ function updateShip(dt) {
     ship.vy += ay * SHIP_ACCEL * dt;
     ship.vx -= ship.vx * 3 * dt;
     ship.vy -= ship.vy * 3 * dt;
-    ship.vx = Math.max(-SHIP_MAX, Math.min(SHIP_MAX, ship.vx));
-    ship.vy = Math.max(-SHIP_MAX, Math.min(SHIP_MAX, ship.vy));
+    // на телефоні ривок-ухилення швидший за звичайний маневр (touch.js)
+    let maxSpeed = isTouch ? DODGE_SPEED : SHIP_MAX;
+    ship.vx = Math.max(-maxSpeed, Math.min(maxSpeed, ship.vx));
+    ship.vy = Math.max(-maxSpeed, Math.min(maxSpeed, ship.vy));
 
     ship.x += ship.vx * dt;
     ship.y += ship.vy * dt;
