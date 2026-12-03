@@ -1,0 +1,404 @@
+"use strict";
+
+// ===== Головний файл: ігровий цикл, рівні, HUD, меню =====
+
+let gameEl = document.getElementById("game");
+let W = window.innerWidth;
+let H = window.innerHeight;
+
+let gameRunning = false;
+let paused = false;
+let levelPhase = "play"; // "play" — бій, "boss" — бос, "warp" — гіперстрибок
+let spawnTimer = 1;
+let warpTimer = 0;
+let warpSwitched = false;
+let lastTime = 0;
+
+let mouse = { x: W / 2, y: H / 2 };
+
+// ----- 3D-проєкція: перетворює (x, y, z) у точку на екрані -----
+
+function focal() {
+    return Math.min(H * 0.9, W * 0.6);
+}
+
+function project(x, y, z) {
+    let F = focal();
+    // світ зміщується навпаки до руху корабля: ближчі об'єкти — сильніше
+    return {
+        x: W / 2 + ((x - ship.x) / z) * F + parallaxX() * 0.3,
+        y: H * 0.42 + ((y - ship.y) / z) * F + parallaxY() * 0.3,
+        s: F / z
+    };
+}
+
+// кабіна і космос злегка "хитаються" за мишкою
+// (на телефоні — ні: інакше кабіна смикалась би після кожного дотику)
+function parallaxX() {
+    if (isTouch) {
+        return 0;
+    }
+    return -(mouse.x - W / 2) / (W / 2) * W * 0.012;
+}
+
+function parallaxY() {
+    if (isTouch) {
+        return 0;
+    }
+    return -(mouse.y - H / 2) / (H / 2) * H * 0.012;
+}
+
+window.addEventListener("resize", function () {
+    W = window.innerWidth;
+    H = window.innerHeight;
+});
+
+// ===== Рівні =====
+
+function updateLevel(dt) {
+    let lvl = currentLevel();
+
+    if (levelPhase === "warp") {
+        warpTimer -= dt;
+        starSpeed += (35 - starSpeed) * dt * 2;
+        // посередині гіперстрибка — змінюємо вигляд космосу
+        if (!warpSwitched && warpTimer < 1.2) {
+            warpSwitched = true;
+            flashWhite();
+            applyLevelLook();
+            observer.emit("levelChanged", currentLevel());
+        }
+        if (warpTimer <= 0) {
+            levelPhase = "play";
+            spawnTimer = 1.5;
+            gameEl.classList.remove("warp");
+        }
+        return;
+    }
+
+    starSpeed += (2.2 - starSpeed) * dt * 2;
+
+    if (levelPhase === "play") {
+        spawnTimer -= dt;
+        if (spawnTimer <= 0) {
+            spawnTimer = lvl.spawnEvery / difficulty();
+            if (enemyCount() < 4 + state.loop) {
+                spawnEnemy(randomEnemyType());
+            }
+        }
+        if (state.kills >= lvl.goal) {
+            if (lvl.boss) {
+                levelPhase = "boss";
+                spawnEnemy("boss");
+                showBanner("МАТЕРИНСЬКИЙ КОРАБЕЛЬ", true);
+                observer.emit("bossAppeared");
+            } else {
+                completeLevel();
+            }
+        }
+    }
+
+    if (levelPhase === "boss") {
+        // поки бос живий — інколи прилітають помічники
+        spawnTimer -= dt;
+        if (spawnTimer <= 0) {
+            spawnTimer = 4;
+            if (enemyCount() < 3) {
+                spawnEnemy("fighter");
+            }
+        }
+        if (boss === null) {
+            completeLevel();
+        }
+    }
+}
+
+function completeLevel() {
+    // прибираємо залишки ворогів
+    for (let i = 0; i < entities.length; i += 1) {
+        let e = entities[i];
+        if (!e.dead && e.kind !== "pickup") {
+            let p = project(e.x, e.y, e.z);
+            sparks(p.x, p.y, "#ffffff", 10);
+            e.dead = true;
+        }
+    }
+    state.score += 500 * state.loop;
+    state.kills = 0;
+    state.levelIndex += 1;
+    if (state.levelIndex >= levels.length) {
+        state.levelIndex = 0;
+        state.loop += 1;
+    }
+    levelPhase = "warp";
+    warpTimer = 2.6;
+    warpSwitched = false;
+    gameEl.classList.add("warp");
+    showBanner("ГІПЕРСТРИБОК → " + currentLevel().name.toUpperCase(), false);
+    observer.emit("warpStart");
+}
+
+// ===== Оновлення (логіка) та відображення (DOM) =====
+
+function update(dt) {
+    updateStars(dt);
+    updateEffects(dt);
+
+    if (!gameRunning || paused) {
+        return;
+    }
+
+    updateLevel(dt);
+    updatePlayer(dt);
+    updateMechanics(dt);
+
+    for (let i = 0; i < entities.length; i += 1) {
+        let e = entities[i];
+        if (e.dead) {
+            continue;
+        }
+        if (e.kind === "enemy") {
+            updateEnemy(e, dt);
+        } else if (e.kind === "shot") {
+            updateShot(e, dt);
+        } else if (e.kind === "pickup") {
+            updatePickup(e, dt);
+        }
+    }
+    // видаляємо знищені: і з масиву, і зі сторінки
+    for (let i = entities.length - 1; i >= 0; i -= 1) {
+        if (entities[i].dead) {
+            entities[i].el.remove();
+            entities.splice(i, 1);
+        }
+    }
+    updateHud();
+}
+
+function render() {
+    // далекий космос ледь зміщується і нахиляється, коли корабель маневрує
+    let bank = ship.vx * 2;
+    document.getElementById("backdrop").style.transform =
+        "translate(" + (parallaxX() * 0.5 - ship.x * W * 0.03) + "px, " + (parallaxY() * 0.5 - ship.y * H * 0.03) + "px) rotate(" + bank + "deg)";
+    document.getElementById("stars").style.transform = "rotate(" + bank + "deg)";
+    drawStars();
+    for (let i = 0; i < entities.length; i += 1) {
+        drawEntity(entities[i]);
+    }
+    drawPlayer();
+    drawEffects();
+}
+
+// ігровий цикл: браузер викликає loop ~60 разів на секунду
+function loop(now) {
+    let dt = Math.min(0.05, (now - lastTime) / 1000 || 0);
+    lastTime = now;
+    update(dt);
+    render();
+    requestAnimationFrame(loop);
+}
+
+// ===== HUD =====
+
+let hud = document.getElementById("hud");
+let banner = document.getElementById("banner");
+
+function updateHud() {
+    let lvl = currentLevel();
+    document.getElementById("hullText").textContent = Math.round(state.hull / state.maxHull * 100) + "%";
+    document.getElementById("hullBar").style.width = (state.hull / state.maxHull * 100) + "%";
+    document.getElementById("energyBar").style.width = state.energy + "%";
+    document.getElementById("levelName").textContent = lvl.name;
+    document.getElementById("sectorText").textContent = "СЕКТОР " + state.loop;
+    document.getElementById("scoreText").textContent = state.score;
+    document.getElementById("bestText").textContent = Math.max(state.best, state.score);
+    document.getElementById("crystalText").textContent = state.crystals;
+
+    let goalBar = document.getElementById("goalBar");
+    let goalText = document.getElementById("goalText");
+    let center = document.getElementById("centerPanel");
+    if (levelPhase === "boss" && boss) {
+        center.classList.add("boss-mode");
+        goalBar.style.width = (boss.hp / boss.maxHp * 100) + "%";
+        goalText.textContent = "БОС: " + boss.hp + " / " + boss.maxHp;
+    } else {
+        center.classList.remove("boss-mode");
+        goalBar.style.width = Math.min(100, state.kills / lvl.goal * 100) + "%";
+        goalText.textContent = levelPhase === "warp" ? "Гіперстрибок..." : "Знищено: " + state.kills + " / " + lvl.goal;
+    }
+
+    let emp = document.getElementById("empText");
+    if (state.crystals >= EMP_COST) {
+        emp.textContent = "EMP ГОТОВИЙ — натисни E";
+        emp.classList.add("ready");
+    } else {
+        emp.textContent = "EMP: потрібно " + EMP_COST + " 💎";
+        emp.classList.remove("ready");
+    }
+}
+
+function showBanner(text, danger) {
+    banner.textContent = text;
+    banner.classList.toggle("danger", danger);
+    restartClass(banner, "show");
+}
+
+// ===== Меню =====
+
+let menu = document.getElementById("menu");
+let pauseMenu = document.getElementById("pauseMenu");
+let gameOverMenu = document.getElementById("gameOverMenu");
+let continueBtn = document.getElementById("continueBtn");
+
+function clearWorld() {
+    for (let i = 0; i < entities.length; i += 1) {
+        entities[i].el.remove();
+    }
+    entities = [];
+    boss = null;
+}
+
+function startGame(isNew) {
+    initAudio();
+    startMusic();
+    document.activeElement.blur(); // щоб пробіл не "натискав" кнопку меню
+    if (isNew) {
+        resetProgress();
+    } else {
+        loadProgress();
+    }
+    clearWorld();
+    levelPhase = "play";
+    spawnTimer = 1;
+    state.energy = 100;
+    resetShip();
+    gameRunning = true;
+    paused = false;
+
+    menu.classList.add("hidden");
+    gameOverMenu.classList.add("hidden");
+    pauseMenu.classList.add("hidden");
+    hud.classList.remove("hidden");
+    gameEl.classList.add("playing");
+
+    applyLevelLook();
+    updateHud();
+    showBanner(currentLevel().name.toUpperCase(), false);
+    observer.emit("gameStarted");
+}
+
+function togglePause() {
+    if (!gameRunning) {
+        return;
+    }
+    paused = !paused;
+    pauseMenu.classList.toggle("hidden", !paused);
+    gameEl.classList.toggle("playing", !paused);
+    if (paused) {
+        releaseAll(); // відпустити щит і маневр (touch.js), щоб після паузи корабель не летів сам
+        saveProgress();
+        stopMusic();
+    } else {
+        initAudio(); // телефон міг "приспати" звук, поки гра була згорнута
+        startMusic();
+    }
+}
+
+// поставити на паузу, якщо гра зараз іде
+function autoPause() {
+    if (gameRunning && !paused) {
+        togglePause();
+    }
+}
+
+// гру згорнули, заблокували телефон або прийшов дзвінок
+document.addEventListener("visibilitychange", function () {
+    if (document.visibilityState === "hidden") {
+        autoPause();
+    }
+});
+
+// телефон повернули вертикально — зверху з'являється "Поверни телефон", а гра має чекати
+window.matchMedia("(orientation: portrait)").addEventListener("change", function (event) {
+    if (event.matches && isTouch) {
+        autoPause();
+    }
+});
+
+observer.subscribe("gameOver", function () {
+    gameRunning = false;
+    gameEl.classList.remove("playing");
+    explosion(W / 2, H * 0.5, H * 0.3, ["#ff5b2e", "#ffb02e", "#ffffff"]);
+    addShake(25);
+    let text = "Рахунок: " + state.score + " · Рекорд: " + Math.max(state.best, state.score) +
+        " · Дійшов до: " + currentLevel().name + ", сектор " + state.loop;
+    resetProgress();
+    document.getElementById("gameOverText").textContent = text;
+    setTimeout(function () {
+        clearWorld();
+        hud.classList.add("hidden");
+        gameOverMenu.classList.remove("hidden");
+    }, 1200);
+});
+
+observer.subscribe("levelChanged", function (lvl) {
+    showBanner(lvl.name.toUpperCase(), false);
+});
+
+// ===== Миша і дотики =====
+
+window.addEventListener("mousemove", function (event) {
+    mouse.x = event.clientX;
+    mouse.y = event.clientY;
+});
+
+// pointerdown — і клік мишкою, і дотик пальцем (будь-яким, навіть коли інший тримає кнопку)
+window.addEventListener("pointerdown", function (event) {
+    if (event.button !== 0) {
+        return; // права кнопка миші — не постріл
+    }
+    // кнопки меню і екранні кнопки — не постріли
+    if (event.target.closest(".overlay") || event.target.closest(".touch-btn")) {
+        return;
+    }
+    // на телефоні "курсор" стрибає туди, куди торкнулись: там з'явиться приціл
+    mouse.x = event.clientX;
+    mouse.y = event.clientY;
+    lastTapTime = performance.now();
+    shoot(event.clientX, event.clientY);
+});
+
+window.addEventListener("contextmenu", function (event) {
+    event.preventDefault();
+});
+
+document.getElementById("newGameBtn").onclick = function () {
+    startGame(true);
+};
+continueBtn.onclick = function () {
+    startGame(false);
+};
+document.getElementById("restartBtn").onclick = function () {
+    startGame(true);
+};
+document.getElementById("resumeBtn").onclick = togglePause;
+
+// ===== Запуск сторінки =====
+
+loadBest();
+if (hasSave()) {
+    loadProgress();
+    continueBtn.classList.remove("hidden");
+    document.getElementById("menuText").textContent =
+        "Збережено: " + currentLevel().name + ", сектор " + state.loop + " · рахунок " + state.score;
+}
+applyLevelLook();
+createFarStars();
+createStars();
+requestAnimationFrame(loop);
+
+// ===== Робота без інтернету (PWA) =====
+// service worker працює лише на сайті (https:// або localhost), не з файлу на диску
+if ("serviceWorker" in navigator && location.protocol !== "file:") {
+    navigator.serviceWorker.register("sw.js");
+}

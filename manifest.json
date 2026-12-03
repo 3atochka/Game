@@ -1,0 +1,35 @@
+{
+    "id": "./",
+    "name": "Зоряний мисливець",
+    "short_name": "Мисливець",
+    "description": "Космічний клікер від першої особи: захисти галактику від флоту прибульців.",
+    "lang": "uk",
+    "start_url": "./index.html",
+    "scope": "./",
+    "display": "fullscreen",
+    "display_override": ["fullscreen", "standalone"],
+    "orientation": "landscape",
+    "background_color": "#000010",
+    "theme_color": "#0a1440",
+    "categories": ["games"],
+    "icons": [
+        {
+            "src": "icons/icon-192.png",
+            "sizes": "192x192",
+            "type": "image/png",
+            "purpose": "any"
+        },
+        {
+            "src": "icons/icon-512.png",
+            "sizes": "512x512",
+            "type": "image/png",
+            "purpose": "any"
+        },
+        {
+            "src": "icons/icon-maskable-512.png",
+            "sizes": "512x512",
+            "type": "image/png",
+            "purpose": "maskable"
+        }
+    ]
+}

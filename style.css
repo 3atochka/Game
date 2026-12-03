@@ -1,0 +1,1273 @@
+/* ===== Гра рівно в екран — без скролів ===== */
+
+* {
+    box-sizing: border-box;
+}
+
+html,
+body {
+    margin: 0;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    overflow: clip;
+    background: #000;
+    font-family: "Exo 2", Arial, sans-serif;
+    color: #e8f6ff;
+    user-select: none;
+}
+
+.hidden {
+    display: none !important;
+}
+
+.game {
+    position: fixed;
+    inset: 0;
+    overflow: hidden;
+    overflow: clip;
+    cursor: none;
+}
+
+.layer {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+}
+
+/* ===== Кольори рівнів (CSS-змінні) ===== */
+
+.game[data-level="0"] {
+    --accent: #49e6ff;
+    --bg: url("img/bg/level1.webp");
+}
+
+.game[data-level="1"] {
+    --accent: #3ff5c8;
+    --bg: url("img/bg/level2.webp");
+}
+
+.game[data-level="2"] {
+    --accent: #c77dff;
+    --bg: url("img/bg/level3.webp");
+}
+
+/* ===== Далекий космос ===== */
+
+.backdrop {
+    inset: -4vh -4vw;
+    background: #020617 var(--bg) center / cover no-repeat;
+    animation: slow-zoom 40s ease-in-out infinite alternate;
+}
+
+@keyframes slow-zoom {
+    to {
+        background-size: 112% auto;
+    }
+}
+
+.far-star {
+    position: absolute;
+    border-radius: 50%;
+    background: #fff;
+    animation: twinkle 3s ease-in-out infinite alternate;
+}
+
+@keyframes twinkle {
+    from {
+        opacity: 0.2;
+    }
+    to {
+        opacity: 1;
+    }
+}
+
+/* ----- Планети (картинки) ----- */
+
+.planet,
+.moon {
+    position: absolute;
+    background: center / contain no-repeat;
+    animation: float 14s ease-in-out infinite alternate;
+}
+
+@keyframes float {
+    to {
+        transform: translateY(2vh) rotate(4deg);
+    }
+}
+
+.moon {
+    display: none;
+    left: 16vw;
+    top: 14vh;
+    width: 12vh;
+    height: 12vh;
+    background-image: url("img/planets/moon.webp");
+    animation-duration: 10s;
+}
+
+.game[data-level="0"] .moon {
+    display: block;
+}
+
+.game[data-level="0"] .planet {
+    right: 9vw;
+    top: 7vh;
+    width: 42vh;
+    height: 42vh;
+    background-image: url("img/planets/earth.webp");
+    filter: drop-shadow(0 0 4vh rgba(80, 180, 255, 0.5));
+}
+
+.game[data-level="1"] .planet {
+    left: 4vw;
+    top: 9vh;
+    width: 66vh;
+    height: 38vh;
+    background-image: url("img/planets/gas-giant.webp");
+    filter: drop-shadow(0 0 4vh rgba(60, 240, 220, 0.4));
+}
+
+.game[data-level="2"] .planet {
+    right: 11vw;
+    top: 6vh;
+    width: 40vh;
+    height: 40vh;
+    background-image: url("img/planets/alien.webp");
+    filter: drop-shadow(0 0 4vh rgba(200, 120, 255, 0.5));
+}
+
+/* ===== Зорі, що летять назустріч ===== */
+
+.star {
+    position: absolute;
+    left: 0;
+    top: 0;
+    border-radius: 2px;
+    transform-origin: 0 50%;
+    background: linear-gradient(90deg, rgba(220, 240, 255, 0), #ffffff);
+}
+
+.warp .star {
+    background: linear-gradient(90deg, rgba(120, 200, 255, 0), #e9f7ff);
+}
+
+/* ===== Вороги, постріли, предмети ===== */
+/* Кожен об'єкт — квадрат 200x200, центр у точці (0, 0); JS рухає і масштабує його */
+
+.entity {
+    position: absolute;
+    left: -100px;
+    top: -100px;
+    width: 200px;
+    height: 200px;
+}
+
+.entity > div {
+    position: absolute;
+}
+
+.entity.hit .body {
+    filter: brightness(2.6) saturate(0.4);
+}
+
+.body {
+    inset: 0;
+}
+
+.body div,
+.body span {
+    position: absolute;
+}
+
+.hp {
+    left: 40px;
+    right: 40px;
+    top: -18px;
+    height: 10px;
+    border-radius: 5px;
+    background: rgba(0, 0, 0, 0.55);
+    display: none;
+}
+
+.entity.damaged .hp {
+    display: block;
+}
+
+.hp-fill {
+    height: 100%;
+    border-radius: 5px;
+    background: #ff3b5c;
+    box-shadow: 0 0 8px #ff3b5c;
+}
+
+/* ----- Вороги-картинки ----- */
+
+.body img {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+}
+
+.ufo img {
+    filter: drop-shadow(0 0 14px rgba(120, 255, 200, 0.45));
+}
+
+.fighter img {
+    filter: drop-shadow(0 0 14px rgba(125, 255, 154, 0.5));
+}
+
+.asteroid img {
+    filter: drop-shadow(0 0 10px rgba(120, 200, 255, 0.35));
+}
+
+.boss img {
+    filter: drop-shadow(0 0 24px rgba(255, 92, 214, 0.6));
+}
+
+.boss .aura {
+    position: absolute;
+    left: -60px;
+    top: -40px;
+    width: 320px;
+    height: 280px;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(255, 60, 200, 0.35), rgba(255, 60, 200, 0) 65%);
+    animation: beam 1s ease-in-out infinite alternate;
+}
+
+@keyframes beam {
+    from {
+        opacity: 0.4;
+    }
+    to {
+        opacity: 1;
+    }
+}
+
+@keyframes pulse {
+    from {
+        transform: scale(0.75);
+    }
+    to {
+        transform: scale(1.15);
+    }
+}
+
+/* ----- Плазма ворогів ----- */
+
+.plasma {
+    inset: 0;
+    border-radius: 50%;
+    background: radial-gradient(circle, #ffffff 0 14%, var(--c) 32%, rgba(0, 0, 0, 0) 70%);
+    animation: pulse 0.15s ease-in-out infinite alternate;
+}
+
+/* ----- Предмети ----- */
+
+.item-glow {
+    left: -40px;
+    top: -40px;
+    width: 280px;
+    height: 280px;
+    border-radius: 50%;
+    animation: beam 0.6s ease-in-out infinite alternate;
+}
+
+.cell .item-glow {
+    background: radial-gradient(circle, rgba(77, 255, 154, 0.55), rgba(77, 255, 154, 0) 60%);
+}
+
+.crystal .item-glow {
+    background: radial-gradient(circle, rgba(109, 242, 255, 0.55), rgba(109, 242, 255, 0) 60%);
+}
+
+.cell img,
+.crystal img {
+    animation: bob 1s ease-in-out infinite alternate;
+}
+
+@keyframes bob {
+    from {
+        transform: translateY(-6px) rotate(-8deg);
+    }
+    to {
+        transform: translateY(6px) rotate(8deg);
+    }
+}
+
+/* ===== Ефекти ===== */
+
+.spark,
+.smoke,
+.ring-fx,
+.boom {
+    position: absolute;
+    border-radius: 50%;
+}
+
+.spark {
+    width: var(--s);
+    height: var(--s);
+    margin: calc(var(--s) / -2);
+    background: var(--c);
+    box-shadow: 0 0 10px var(--c);
+    animation: fly var(--t) ease-out forwards;
+}
+
+.smoke {
+    width: var(--s);
+    height: var(--s);
+    margin: calc(var(--s) / -2);
+    background: rgba(90, 80, 110, 0.45);
+    filter: blur(6px);
+    animation: fly var(--t) ease-out forwards;
+}
+
+@keyframes fly {
+    to {
+        transform: translate(var(--dx), var(--dy)) scale(0.2);
+        opacity: 0;
+    }
+}
+
+.ring-fx {
+    width: var(--r);
+    height: var(--r);
+    margin: calc(var(--r) / -2);
+    border: 5px solid var(--c);
+    box-shadow: 0 0 25px var(--c), inset 0 0 25px var(--c);
+    animation: ring-grow 0.6s ease-out forwards;
+}
+
+@keyframes ring-grow {
+    from {
+        transform: scale(0.1);
+        opacity: 1;
+    }
+    to {
+        transform: scale(1);
+        opacity: 0;
+    }
+}
+
+.boom {
+    width: var(--r);
+    height: var(--r);
+    margin: calc(var(--r) / -2);
+    background: radial-gradient(circle, #ffffff, #fff2b0 25%, var(--c) 50%, rgba(0, 0, 0, 0) 70%);
+    animation: boom 0.4s ease-out forwards;
+}
+
+@keyframes boom {
+    from {
+        transform: scale(0.3);
+        opacity: 1;
+    }
+    to {
+        transform: scale(1.2);
+        opacity: 0;
+    }
+}
+
+.popup {
+    position: absolute;
+    transform: translate(-50%, -50%);
+    font-family: "Orbitron", Arial, sans-serif;
+    font-weight: 700;
+    font-size: 2.8vh;
+    color: var(--c);
+    text-shadow: 0 0 12px var(--c);
+    white-space: nowrap;
+    animation: popup 1s ease-out forwards;
+}
+
+@keyframes popup {
+    to {
+        transform: translate(-50%, -250%);
+        opacity: 0;
+    }
+}
+
+.laser {
+    position: absolute;
+    height: 12px;
+    margin-top: -6px;
+    border-radius: 6px;
+    transform-origin: 0 50%;
+    background: var(--accent);
+    box-shadow: 0 0 16px var(--accent), 0 0 30px var(--accent);
+    animation: laser 0.14s ease-out forwards;
+}
+
+.laser::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 4px;
+    height: 4px;
+    border-radius: 2px;
+    background: #ffffff;
+}
+
+@keyframes laser {
+    to {
+        opacity: 0;
+        height: 2px;
+        margin-top: -1px;
+    }
+}
+
+/* ===== Енергощит ===== */
+
+.shield {
+    opacity: 0;
+    transition: opacity 0.15s;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='100' viewBox='0 0 56 100'%3E%3Cpath d='M28 66L0 50L0 16L28 0L56 16L56 50L28 66L28 100' fill='none' stroke='%2378dcff' stroke-width='1.6'/%3E%3C/svg%3E");
+    background-size: 7vh 12.5vh;
+    -webkit-mask-image: radial-gradient(ellipse at center, transparent 30%, #000 85%);
+    mask-image: radial-gradient(ellipse at center, transparent 30%, #000 85%);
+    box-shadow: inset 0 0 14vh rgba(60, 180, 255, 0.9);
+}
+
+.shield.active {
+    opacity: 0.85;
+    animation: shield-pulse 0.25s ease-in-out infinite alternate;
+}
+
+.shield.block {
+    opacity: 1;
+    box-shadow: inset 0 0 22vh rgba(160, 230, 255, 1);
+}
+
+@keyframes shield-pulse {
+    to {
+        opacity: 0.6;
+    }
+}
+
+/* ===== Кабіна пілота ===== */
+
+/* Рамка кабіни — картинка з прозорим вікном; трохи більша за екран,
+   щоб при нахилі не було видно країв */
+.frame {
+    position: absolute;
+    inset: -3%;
+    background: url("img/cockpit/frame.webp") center / 100% 100% no-repeat;
+}
+
+/* Живий радар: лежить точно на намальованому радарі панелі */
+.radar {
+    position: absolute;
+    left: 50%;
+    top: 87%;
+    width: 20vw;
+    height: 12vh;
+    transform: translate(-50%, -50%);
+    border-radius: 50%;
+    overflow: hidden;
+}
+
+.sweep {
+    position: absolute;
+    inset: 0;
+    border-radius: 50%;
+    background: conic-gradient(from 0deg, var(--accent), rgba(0, 0, 0, 0) 25%);
+    opacity: 0.4;
+    animation: sweep 2.5s linear infinite;
+}
+
+@keyframes sweep {
+    to {
+        transform: rotate(360deg);
+    }
+}
+
+.blip {
+    position: absolute;
+    width: 0.9vh;
+    height: 0.9vh;
+    margin: -0.45vh;
+    border-radius: 50%;
+    background: #ff3b5c;
+    box-shadow: 0 0 6px #ff3b5c;
+}
+
+.blip.shot {
+    background: #ffb02e;
+    box-shadow: 0 0 6px #ffb02e;
+}
+
+/* ----- Лазерні гармати (зброя від першої особи) ----- */
+/* Гармати стоять зовні на корпусі: видно крізь нижні кути вікна.
+   Картинка 60vh x 40vh; кінчик ствола — у точці 56vh / 4.2vh картинки.
+   Кінчики: 22vw і 78vw по ширині, 64vh по висоті */
+
+.cannon {
+    position: absolute;
+    top: calc(64vh - 4.2vh);
+    width: 60vh;
+    height: 40vh;
+    background: url("img/cockpit/cannon.webp") center / contain no-repeat;
+    filter: drop-shadow(0 0 1.5vh rgba(73, 230, 255, 0.35));
+}
+
+.cannon.left {
+    left: calc(22vw - 56vh);
+}
+
+.cannon.right {
+    left: calc(78vw - 4vh);
+    transform: scaleX(-1);
+}
+
+.cannon.left.fire {
+    animation: recoil-l 0.13s ease-out;
+}
+
+.cannon.right.fire {
+    animation: recoil-r 0.13s ease-out;
+}
+
+@keyframes recoil-l {
+    50% {
+        transform: translate(-1.4vh, 1vh);
+    }
+}
+
+@keyframes recoil-r {
+    50% {
+        transform: scaleX(-1) translate(-1.4vh, 1vh);
+    }
+}
+
+.muzzle {
+    position: absolute;
+    top: 64vh;
+    width: 6vh;
+    height: 6vh;
+    margin: -3vh;
+    border-radius: 50%;
+    background: radial-gradient(circle, #ffffff, var(--accent) 35%, rgba(0, 0, 0, 0) 70%);
+    opacity: 0;
+}
+
+.muzzle.left {
+    left: 22vw;
+}
+
+.muzzle.right {
+    left: 78vw;
+}
+
+.muzzle.fire {
+    animation: muzzle 0.15s ease-out;
+}
+
+@keyframes muzzle {
+    from {
+        opacity: 1;
+        transform: scale(3);
+    }
+}
+
+/* ===== Спалахи екрана ===== */
+
+.hurt,
+.alarm {
+    background: radial-gradient(ellipse at center, rgba(255, 40, 90, 0) 45%, rgba(255, 40, 90, 0.5) 100%);
+    opacity: 0;
+}
+
+.hurt.show {
+    animation: fade-out 0.5s ease-out;
+}
+
+.alarm.on {
+    animation: alarm 1.1s ease-in-out infinite;
+}
+
+@keyframes alarm {
+    50% {
+        opacity: 0.45;
+    }
+}
+
+.flash {
+    background: #dcf0ff;
+    opacity: 0;
+}
+
+.flash.show {
+    animation: fade-out 0.6s ease-out;
+}
+
+@keyframes fade-out {
+    from {
+        opacity: 0.85;
+    }
+    to {
+        opacity: 0;
+    }
+}
+
+/* ===== Приціл ===== */
+
+.crosshair {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 5vh;
+    height: 5vh;
+    margin: -2.5vh;
+    pointer-events: none;
+    display: none;
+    --cc: var(--accent);
+}
+
+.playing .crosshair {
+    display: block;
+}
+
+.crosshair::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: 50%;
+    border: 2px solid var(--cc);
+    filter: drop-shadow(0 0 4px var(--cc));
+    -webkit-mask-image: repeating-conic-gradient(from 20deg, #000 0 50deg, transparent 50deg 90deg);
+    mask-image: repeating-conic-gradient(from 20deg, #000 0 50deg, transparent 50deg 90deg);
+}
+
+.crosshair::after {
+    content: "";
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: 5px;
+    height: 5px;
+    margin: -2.5px;
+    border-radius: 50%;
+    background: var(--cc);
+}
+
+.crosshair.lock {
+    --cc: #ff3b5c;
+}
+
+.crosshair.item {
+    --cc: #4dff9a;
+}
+
+/* телефон: приціл плавно згасає після дотику */
+.crosshair {
+    transition: opacity 0.3s;
+}
+
+.crosshair.faded {
+    opacity: 0;
+}
+
+/* ===== HUD ===== */
+
+.hud {
+    position: fixed;
+    top: 1.6vh;
+    left: 1.6vw;
+    right: 1.6vw;
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    pointer-events: none;
+    z-index: 5;
+}
+
+.panel {
+    padding: 1.2vh 1.2vw;
+    border: 1px solid rgba(120, 220, 255, 0.35);
+    border-radius: 1.2vh;
+    background: rgba(5, 15, 35, 0.45);
+    backdrop-filter: blur(6px);
+    box-shadow: 0 0 2vh rgba(60, 180, 255, 0.15), inset 0 0 2vh rgba(60, 180, 255, 0.08);
+}
+
+.panel-left {
+    width: 22vw;
+}
+
+.panel-center {
+    width: 26vw;
+    text-align: center;
+}
+
+.panel-right {
+    width: 18vw;
+    text-align: right;
+}
+
+.label {
+    display: flex;
+    justify-content: space-between;
+    font-family: "Orbitron", Arial, sans-serif;
+    font-size: 1.5vh;
+    letter-spacing: 0.15em;
+    color: #9fdcff;
+    margin-top: 0.4vh;
+}
+
+.key {
+    font-size: 1.2vh;
+    opacity: 0.7;
+}
+
+.bar {
+    position: relative;
+    height: 1.3vh;
+    margin: 0.6vh 0 0.8vh;
+    border-radius: 1vh;
+    background: rgba(255, 255, 255, 0.1);
+    overflow: hidden;
+}
+
+.bar-fill {
+    height: 100%;
+    width: 100%;
+    border-radius: 1vh;
+    transition: width 0.15s;
+}
+
+.hull-fill {
+    background: linear-gradient(90deg, #ff3b5c, #ffb02e, #4dff9a);
+    background-size: 22vw 100%;
+    box-shadow: 0 0 1vh rgba(77, 255, 154, 0.7);
+}
+
+.energy-fill {
+    background: linear-gradient(90deg, #2a7bff, #49e6ff);
+    box-shadow: 0 0 1vh rgba(73, 230, 255, 0.8);
+}
+
+.goal-fill {
+    background: linear-gradient(90deg, #b05cff, #ff5cd6);
+    box-shadow: 0 0 1vh rgba(255, 92, 214, 0.8);
+}
+
+.boss-mode .goal-fill {
+    background: linear-gradient(90deg, #ff2a2a, #ff8a00);
+    box-shadow: 0 0 1.4vh rgba(255, 60, 0, 0.9);
+}
+
+.level-name {
+    font-family: "Orbitron", Arial, sans-serif;
+    font-weight: 700;
+    font-size: 2.4vh;
+    letter-spacing: 0.08em;
+    text-shadow: 0 0 1.5vh rgba(120, 220, 255, 0.9);
+}
+
+.sector {
+    font-family: "Orbitron", Arial, sans-serif;
+    font-size: 1.3vh;
+    letter-spacing: 0.3em;
+    color: #9fdcff;
+    margin-top: 0.3vh;
+}
+
+.goal-bar {
+    margin-top: 1vh;
+}
+
+.goal-text {
+    font-size: 1.6vh;
+    color: #d9c6ff;
+}
+
+.score {
+    font-family: "Orbitron", Arial, sans-serif;
+    font-weight: 900;
+    font-size: 3.4vh;
+    text-shadow: 0 0 1.5vh rgba(255, 220, 120, 0.8);
+    color: #ffe9a8;
+}
+
+.small {
+    font-size: 1.4vh;
+    letter-spacing: 0.15em;
+    color: #9fdcff;
+}
+
+.crystals {
+    font-family: "Orbitron", Arial, sans-serif;
+    font-size: 2.3vh;
+    margin-top: 0.6vh;
+}
+
+.emp {
+    font-size: 1.5vh;
+    color: #8aa4b8;
+    margin-top: 0.3vh;
+}
+
+.emp.ready {
+    color: #6df2ff;
+    text-shadow: 0 0 1vh #6df2ff;
+    animation: blink 1s infinite;
+}
+
+@keyframes blink {
+    50% {
+        opacity: 0.5;
+    }
+}
+
+/* ===== Банер ===== */
+
+.banner {
+    position: fixed;
+    left: 0;
+    right: 0;
+    top: 36vh;
+    text-align: center;
+    font-family: "Orbitron", Arial, sans-serif;
+    font-weight: 900;
+    font-size: 6vh;
+    letter-spacing: 0.08em;
+    color: #fff;
+    text-shadow: 0 0 3vh #49e6ff, 0 0 6vh #b05cff;
+    opacity: 0;
+    pointer-events: none;
+    z-index: 6;
+}
+
+.banner.show {
+    animation: bannerShow 2.4s ease-out;
+}
+
+.banner.danger {
+    text-shadow: 0 0 3vh #ff2a2a, 0 0 6vh #ff8a00;
+}
+
+@keyframes bannerShow {
+    0% {
+        opacity: 0;
+        transform: scale(1.6);
+        letter-spacing: 0.5em;
+    }
+    15% {
+        opacity: 1;
+        transform: scale(1);
+        letter-spacing: 0.08em;
+    }
+    80% {
+        opacity: 1;
+    }
+    100% {
+        opacity: 0;
+        transform: scale(0.95);
+    }
+}
+
+/* ===== Меню ===== */
+
+.overlay {
+    position: fixed;
+    inset: 0;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    background: radial-gradient(ellipse at center, rgba(10, 5, 40, 0.35), rgba(0, 0, 10, 0.85));
+    z-index: 10;
+}
+
+.menu-box {
+    text-align: center;
+    padding: 5vh 4vw;
+}
+
+.title {
+    margin: 0;
+    font-family: "Orbitron", Arial, sans-serif;
+    font-weight: 900;
+    font-size: 9vh;
+    line-height: 1.05;
+    letter-spacing: 0.06em;
+    background: linear-gradient(180deg, #ffffff 0%, #8fe9ff 45%, #b05cff 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    filter: drop-shadow(0 0 2.5vh rgba(80, 200, 255, 0.6));
+}
+
+.small-title {
+    font-size: 7vh;
+}
+
+.danger-title {
+    background: linear-gradient(180deg, #ffffff 0%, #ff9a6b 45%, #ff2a5c 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    filter: drop-shadow(0 0 2.5vh rgba(255, 60, 60, 0.6));
+}
+
+.subtitle {
+    font-size: 2.4vh;
+    color: #b9dcff;
+    margin: 2.5vh 0 4vh;
+}
+
+.buttons {
+    display: flex;
+    gap: 2vw;
+    justify-content: center;
+}
+
+.btn {
+    font-family: "Orbitron", Arial, sans-serif;
+    font-weight: 700;
+    font-size: 2.2vh;
+    letter-spacing: 0.12em;
+    padding: 1.8vh 3vw;
+    color: #e8f6ff;
+    background: rgba(20, 40, 80, 0.6);
+    border: 2px solid rgba(120, 220, 255, 0.6);
+    border-radius: 1vh;
+    cursor: pointer;
+    transition: 0.2s;
+}
+
+.btn:hover {
+    background: rgba(60, 140, 255, 0.35);
+    box-shadow: 0 0 2.5vh rgba(80, 200, 255, 0.7);
+    transform: translateY(-0.3vh);
+}
+
+.btn-main {
+    background: linear-gradient(90deg, #2a7bff, #b05cff);
+    border-color: transparent;
+    box-shadow: 0 0 2.5vh rgba(176, 92, 255, 0.6);
+}
+
+.controls {
+    display: grid;
+    grid-template-columns: repeat(3, auto);
+    gap: 1.6vh 2.5vw;
+    justify-content: center;
+    margin-top: 5vh;
+    font-size: 1.8vh;
+    color: #b9dcff;
+}
+
+.keycap {
+    display: inline-block;
+    min-width: 3vh;
+    padding: 0.4vh 0.8vh;
+    margin-right: 0.6vh;
+    font-family: "Orbitron", Arial, sans-serif;
+    font-size: 1.4vh;
+    color: #fff;
+    border: 1px solid rgba(120, 220, 255, 0.6);
+    border-bottom-width: 3px;
+    border-radius: 0.6vh;
+    background: rgba(20, 40, 80, 0.7);
+}
+
+
+/* =====================================================
+   ТЕЛЕФОН: сенсорне керування, підказки, поворот екрана
+   ===================================================== */
+
+/* без сірого спалаху при тапі, без меню при довгому натисканні,
+   без зуму подвійним тапом (iPhone ігнорує user-scalable=no) */
+html,
+body {
+    -webkit-user-select: none;
+    -webkit-touch-callout: none;
+    -webkit-tap-highlight-color: transparent;
+    touch-action: none;
+}
+
+img {
+    -webkit-user-drag: none;
+}
+
+/* HUD не заходить під виріз камери */
+.hud {
+    top: max(1.6vh, env(safe-area-inset-top));
+    left: max(1.6vw, env(safe-area-inset-left));
+    right: max(1.6vw, env(safe-area-inset-right));
+}
+
+/* ----- Підказки в меню: для ПК чи для телефона ----- */
+
+.touch-hint {
+    display: none;
+}
+
+/* hover: none + pointer: coarse — це телефон або планшет (палець, без мишки) */
+@media (hover: none) and (pointer: coarse) {
+    .desk-hint {
+        display: none;
+    }
+
+    .controls.touch-hint {
+        display: grid;
+    }
+}
+
+/* ----- Екранні кнопки ----- */
+
+.touch-controls {
+    --tb: clamp(44px, 12vh, 64px); /* розмір кнопки: не менше 44px — під палець */
+    position: fixed;
+    inset: 0;
+    pointer-events: none; /* сам шар не заважає тапам по ворогах */
+    z-index: 7;
+}
+
+.touch-btn {
+    pointer-events: auto;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    width: var(--tb);
+    height: var(--tb);
+    padding: 0;
+    font-family: "Orbitron", Arial, sans-serif;
+    font-weight: 700;
+    font-size: calc(var(--tb) * 0.3);
+    letter-spacing: 0.05em;
+    color: #e8f6ff;
+    background: rgba(5, 15, 35, 0.5);
+    border: 2px solid rgba(120, 220, 255, 0.55);
+    border-radius: 50%;
+    box-shadow: 0 0 1.5vh rgba(60, 180, 255, 0.25), inset 0 0 1.5vh rgba(60, 180, 255, 0.15);
+    backdrop-filter: blur(4px);
+    touch-action: none;
+    transition: transform 0.08s, background 0.08s, box-shadow 0.08s;
+}
+
+/* натиснута кнопка (клас pressed ставить touch.js — на iPhone :active ненадійний) */
+.touch-btn.pressed {
+    transform: scale(0.92);
+    background: rgba(60, 160, 255, 0.45);
+    box-shadow: 0 0 2.5vh rgba(80, 200, 255, 0.8), inset 0 0 1.5vh rgba(150, 230, 255, 0.5);
+}
+
+/* хрестовина — зліва внизу */
+.dpad {
+    position: absolute;
+    left: max(3vw, env(safe-area-inset-left));
+    bottom: max(4vh, env(safe-area-inset-bottom));
+    display: grid;
+    grid-template-columns: repeat(3, var(--tb));
+    grid-template-rows: repeat(3, var(--tb));
+}
+
+.dpad-btn {
+    border-radius: 1.6vh;
+    font-size: calc(var(--tb) * 0.35);
+}
+
+.dpad-btn.up {
+    grid-column: 2;
+    grid-row: 1;
+}
+
+.dpad-btn.left {
+    grid-column: 1;
+    grid-row: 2;
+}
+
+.dpad-btn.right {
+    grid-column: 3;
+    grid-row: 2;
+}
+
+.dpad-btn.down {
+    grid-column: 2;
+    grid-row: 3;
+}
+
+/* щит і EMP — справа внизу, під великий палець */
+.touch-actions {
+    position: absolute;
+    right: max(3vw, env(safe-area-inset-right));
+    bottom: max(4vh, env(safe-area-inset-bottom));
+    display: flex;
+    align-items: flex-end;
+    gap: 2.5vw;
+}
+
+.shield-btn {
+    width: calc(var(--tb) * 1.5);
+    height: calc(var(--tb) * 1.5);
+    border-color: rgba(73, 230, 255, 0.8);
+}
+
+.shield-btn.pressed {
+    background: rgba(73, 230, 255, 0.4);
+    box-shadow: 0 0 4vh rgba(73, 230, 255, 0.9), inset 0 0 2vh rgba(200, 250, 255, 0.6);
+}
+
+.emp-btn {
+    margin-bottom: calc(var(--tb) * 0.6);
+    color: #8aa4b8;
+    border-color: rgba(138, 164, 184, 0.4);
+}
+
+/* EMP готовий (5 кристалів) — кнопка світиться */
+.emp-btn.ready {
+    color: #6df2ff;
+    border-color: #6df2ff;
+    box-shadow: 0 0 2.5vh rgba(109, 242, 255, 0.8);
+    animation: blink 1s infinite;
+}
+
+/* пауза і музика — справа, під правою панеллю */
+.touch-top {
+    position: absolute;
+    right: max(1.6vw, env(safe-area-inset-right));
+    top: 34vh;
+    display: flex;
+    flex-direction: column;
+    gap: 1.5vh;
+}
+
+/* музику вимкнено — кнопка тьмяна і перекреслена */
+.small-btn.off {
+    opacity: 0.45;
+    text-decoration: line-through;
+}
+
+.small-btn {
+    width: max(44px, calc(var(--tb) * 0.8)); /* менше 44px пальцем не влучити */
+    height: max(44px, calc(var(--tb) * 0.8));
+}
+
+/* ----- "Поверни телефон" ----- */
+
+.rotate-hint {
+    display: none;
+}
+
+@media (hover: none) and (pointer: coarse) and (orientation: portrait) {
+    .rotate-hint {
+        position: fixed;
+        inset: 0;
+        z-index: 100; /* поверх усього, навіть меню */
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: center;
+        gap: 4vh;
+        padding: 0 10vw;
+        text-align: center;
+        font-family: "Orbitron", Arial, sans-serif;
+        font-size: 5vw;
+        letter-spacing: 0.05em;
+        color: #9fdcff;
+        background: radial-gradient(ellipse at center, #0a1440, #000010);
+    }
+}
+
+/* силует телефона, який повертається */
+.rotate-phone {
+    width: 18vw;
+    height: 32vw;
+    border: 3px solid #6df2ff;
+    border-radius: 3vw;
+    box-shadow: 0 0 4vw rgba(109, 242, 255, 0.6);
+    animation: rotatePhone 2.2s ease-in-out infinite;
+}
+
+@keyframes rotatePhone {
+    0%,
+    25% {
+        transform: rotate(0deg);
+    }
+    55%,
+    100% {
+        transform: rotate(-90deg);
+    }
+}
+
+/* ----- Низький екран (телефон горизонтально): HUD і меню читабельні ----- */
+
+@media (max-height: 500px) {
+    .panel {
+        padding: 6px 10px;
+        border-radius: 8px;
+    }
+
+    .label {
+        font-size: 10px;
+    }
+
+    .key {
+        font-size: 8px;
+    }
+
+    .bar {
+        height: 6px;
+        margin: 3px 0 4px;
+    }
+
+    .level-name {
+        font-size: 13px;
+    }
+
+    .sector {
+        font-size: 8px;
+    }
+
+    .goal-text {
+        font-size: 11px;
+    }
+
+    .score {
+        font-size: 18px;
+    }
+
+    .small {
+        font-size: 9px;
+    }
+
+    .crystals {
+        font-size: 13px;
+    }
+
+    .emp {
+        font-size: 10px;
+    }
+
+    .banner {
+        font-size: 8vh;
+    }
+
+    .subtitle {
+        font-size: 13px;
+        margin: 2vh 0 3vh;
+    }
+
+    .btn {
+        font-size: 12px;
+        padding: 10px 22px;
+    }
+
+    .controls {
+        margin-top: 4vh;
+        font-size: 11px;
+        gap: 8px 20px;
+    }
+
+    .keycap {
+        font-size: 9px;
+        padding: 2px 5px;
+    }
+}

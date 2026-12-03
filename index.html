@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+    <meta charset="UTF-8">
+    <!-- без масштабування пальцями; viewport-fit=cover — гра і під вирізом камери -->
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>Зоряний мисливець</title>
+
+    <!-- ===== Встановлення на телефон (PWA) ===== -->
+    <link rel="manifest" href="manifest.json">
+    <meta name="theme-color" content="#0a1440">
+    <link rel="icon" type="image/png" href="icons/favicon.png">
+    <!-- iPhone: іконка на головному екрані і запуск без панелей Safari -->
+    <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="Мисливець">
+
+    <!-- шрифти лежать у папці fonts — працює без інтернету -->
+    <link rel="stylesheet" href="fonts/fonts.css">
+    <link rel="stylesheet" href="style.css">
+
+    <!-- Порядок важливий: спочатку обсервер, головний файл — останній -->
+    <script src="js/observer.js" defer></script>
+    <script src="js/save.js" defer></script>
+    <script src="js/sound.js" defer></script>
+    <script src="js/levels.js" defer></script>
+    <script src="js/effects.js" defer></script>
+    <script src="js/enemies.js" defer></script>
+    <script src="js/player.js" defer></script>
+    <script src="js/mechanics.js" defer></script>
+    <script src="js/touch.js" defer></script>
+    <script src="js/main.js" defer></script>
+</head>
+<body>
+
+    <div id="game" class="game" data-level="0">
+
+        <!-- Усе, що трясеться при ударі -->
+        <div id="shake" class="layer">
+
+            <!-- Далекий космос: фон-картинка, зорі, планети -->
+            <div id="backdrop" class="layer backdrop">
+                <div id="farStars" class="layer"></div>
+                <div class="moon"></div>
+                <div class="planet"></div>
+            </div>
+
+            <!-- Зорі, що летять назустріч (створює JS) -->
+            <div id="stars" class="layer"></div>
+
+            <!-- Вороги, постріли, предмети (створює JS) -->
+            <div id="world" class="layer"></div>
+
+            <!-- Вибухи, іскри, лазери (створює JS) -->
+            <div id="fx" class="layer"></div>
+
+            <!-- Енергощит -->
+            <div id="shield" class="layer shield"></div>
+
+            <!-- Кабіна пілота (від першої особи) -->
+            <div id="cockpit" class="layer cockpit">
+                <!-- гармати стоять зовні на корпусі, видно крізь скло -->
+                <div id="cannonL" class="cannon left"></div>
+                <div id="cannonR" class="cannon right"></div>
+                <div id="muzzleL" class="muzzle left"></div>
+                <div id="muzzleR" class="muzzle right"></div>
+
+                <!-- рамка кабіни з прозорим вікном (картинка) -->
+                <div class="frame"></div>
+
+                <!-- живий радар поверх радара на панелі -->
+                <div id="radar" class="radar">
+                    <div class="sweep"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Спалахи екрана -->
+        <div id="hurt" class="layer hurt"></div>
+        <div id="alarm" class="layer alarm"></div>
+        <div id="flash" class="layer flash"></div>
+
+        <!-- Приціл -->
+        <div id="crosshair" class="crosshair"></div>
+    </div>
+
+    <!-- ===== HUD — панелі поверх гри ===== -->
+    <div id="hud" class="hud hidden">
+
+        <div class="panel panel-left">
+            <div class="label">КОРПУС <span id="hullText">100%</span></div>
+            <div class="bar"><div id="hullBar" class="bar-fill hull-fill"></div></div>
+            <div class="label">ЩИТ <span class="key desk-hint">ПРОБІЛ</span></div>
+            <div class="bar"><div id="energyBar" class="bar-fill energy-fill"></div></div>
+        </div>
+
+        <div id="centerPanel" class="panel panel-center">
+            <div id="levelName" class="level-name">Орбіта Землі</div>
+            <div id="sectorText" class="sector">СЕКТОР 1</div>
+            <div class="bar goal-bar"><div id="goalBar" class="bar-fill goal-fill"></div></div>
+            <div id="goalText" class="goal-text">Знищено: 0 / 12</div>
+        </div>
+
+        <div class="panel panel-right">
+            <div class="score"><span id="scoreText">0</span></div>
+            <div class="small">РЕКОРД <span id="bestText">0</span></div>
+            <div class="crystals">💎 <span id="crystalText">0</span></div>
+            <div id="empText" class="emp">EMP: потрібно 5 💎</div>
+        </div>
+    </div>
+
+    <!-- ===== Сенсорне керування (з'являється лише на телефоні під час гри) ===== -->
+    <div id="touchControls" class="touch-controls hidden">
+
+        <!-- хрестовина: маневр корабля -->
+        <div class="dpad">
+            <button type="button" class="touch-btn dpad-btn up" data-dir="up" aria-label="Вгору">▲</button>
+            <button type="button" class="touch-btn dpad-btn left" data-dir="left" aria-label="Вліво">◀</button>
+            <button type="button" class="touch-btn dpad-btn right" data-dir="right" aria-label="Вправо">▶</button>
+            <button type="button" class="touch-btn dpad-btn down" data-dir="down" aria-label="Вниз">▼</button>
+        </div>
+
+        <!-- головні дії -->
+        <div class="touch-actions">
+            <button type="button" id="empBtn" class="touch-btn action-btn emp-btn">EMP</button>
+            <button type="button" id="shieldBtn" class="touch-btn action-btn shield-btn">ЩИТ</button>
+        </div>
+
+        <!-- пауза і музика -->
+        <div class="touch-top">
+            <button type="button" id="musicBtn" class="touch-btn small-btn" aria-label="Музика">♪</button>
+            <button type="button" id="pauseBtn" class="touch-btn small-btn" aria-label="Пауза">II</button>
+        </div>
+    </div>
+
+    <!-- Телефон тримають вертикально — просимо повернути -->
+    <div id="rotateHint" class="rotate-hint">
+        <div class="rotate-phone"></div>
+        <p>Поверни телефон горизонтально</p>
+    </div>
+
+    <!-- Великий напис посередині (рівень, бос, гіперстрибок) -->
+    <div id="banner" class="banner"></div>
+
+    <!-- ===== Меню ===== -->
+    <div id="menu" class="overlay">
+        <div class="menu-box">
+            <h1 class="title">ЗОРЯНИЙ<br>МИСЛИВЕЦЬ</h1>
+            <p id="menuText" class="subtitle">Захисти галактику від флоту прибульців</p>
+
+            <div class="buttons">
+                <button type="button" id="continueBtn" class="btn btn-main hidden">Продовжити</button>
+                <button type="button" id="newGameBtn" class="btn">Нова гра</button>
+            </div>
+
+            <!-- підказки для комп'ютера -->
+            <div class="controls desk-hint">
+                <div><span class="keycap">ЛКМ</span> стріляти / підбирати</div>
+                <div><span class="keycap">WASD</span> / <span class="keycap">↑↓←→</span> маневр</div>
+                <div><span class="keycap">ПРОБІЛ</span> енергощит (тримати)</div>
+                <div><span class="keycap">E</span> EMP-вибух (5 💎)</div>
+                <div><span class="keycap">M</span> музика</div>
+                <div><span class="keycap">P</span> пауза</div>
+            </div>
+
+            <!-- підказки для телефона -->
+            <div class="controls touch-hint">
+                <div><span class="keycap">ТАП</span> стріляти / підбирати</div>
+                <div><span class="keycap">✚</span> маневр</div>
+                <div><span class="keycap">ЩИТ</span> енергощит (тримати)</div>
+                <div><span class="keycap">EMP</span> вибух (5 💎)</div>
+                <div><span class="keycap">♪</span> музика</div>
+                <div><span class="keycap">II</span> пауза</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Пауза -->
+    <div id="pauseMenu" class="overlay hidden">
+        <div class="menu-box">
+            <h1 class="title small-title">ПАУЗА</h1>
+            <p class="subtitle">Прогрес збережено</p>
+            <div class="buttons">
+                <button type="button" id="resumeBtn" class="btn btn-main">Продовжити</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Програш -->
+    <div id="gameOverMenu" class="overlay hidden">
+        <div class="menu-box">
+            <h1 class="title danger-title">КОРАБЕЛЬ<br>ЗНИЩЕНО</h1>
+            <p id="gameOverText" class="subtitle"></p>
+            <div class="buttons">
+                <button type="button" id="restartBtn" class="btn btn-main">Ще раз</button>
+            </div>
+        </div>
+    </div>
+
+</body>
+</html>
