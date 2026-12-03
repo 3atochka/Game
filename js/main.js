@@ -404,5 +404,19 @@ requestAnimationFrame(loop);
 // ===== Робота без інтернету (PWA) =====
 // service worker працює лише на сайті (https:// або localhost), не з файлу на диску
 if ("serviceWorker" in navigator && location.protocol !== "file:") {
+    // якщо гру вже раніше відкривали — нова версія може прийти, поки сторінка відкрита
+    let hadOldVersion = navigator.serviceWorker.controller !== null;
+
+    navigator.serviceWorker.addEventListener("controllerchange", function () {
+        if (!hadOldVersion) {
+            return; // найперше відкриття — нічого перезавантажувати
+        }
+        // у меню — одразу показуємо нову версію;
+        // під час бою не перериваємо гру: нова версія буде при наступному запуску
+        if (!gameRunning) {
+            location.reload();
+        }
+    });
+
     navigator.serviceWorker.register("sw.js");
 }

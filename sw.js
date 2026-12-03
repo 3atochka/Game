@@ -8,7 +8,7 @@
 // Інакше телефон і далі показуватиме стару версію з кешу.
 // Якщо додаєш новий файл (картинку, скрипт) — допиши його і в список FILES.
 
-const VERSION = "v2";
+const VERSION = "v3";
 const CACHE = "star-hunter-" + VERSION;
 
 const FILES = [
@@ -62,12 +62,18 @@ const FILES = [
 self.addEventListener("install", function (event) {
     event.waitUntil(
         caches.open(CACHE).then(function (cache) {
-            // cache: "reload" — брати свіжі файли з сервера, а не старі копії з кешу браузера
-            // (інакше після оновлення версії могли б зберегтися старі файли)
-            let requests = FILES.map(function (file) {
-                return new Request(file, { cache: "reload" });
-            });
-            return cache.addAll(requests);
+            // Кожен файл беремо з позначкою версії (?v=v3) і повз кеш браузера.
+            // GitHub Pages тримає копії файлів на своїх серверах до 10 хвилин:
+            // без позначки нова версія могла б зберегти СТАРІ файли.
+            return Promise.all(FILES.map(function (file) {
+                let fresh = file + (file.includes("?") ? "&" : "?") + "v=" + VERSION;
+                return fetch(fresh, { cache: "reload" }).then(function (response) {
+                    if (!response.ok) {
+                        throw new Error("Не вдалося завантажити " + file);
+                    }
+                    return cache.put(file, response); // зберігаємо під звичайною адресою
+                });
+            }));
         }).then(function () {
             return self.skipWaiting(); // нова версія вмикається одразу, не чекаючи
         })
