@@ -46,3 +46,4 @@ let observer = {
 // "levelChanged"    — новий рівень
 // "lowHull"         — корпус майже зруйновано (тривога)
 // "gameOver"        — гру закінчено
+// "menuOpened"      — вийшли в головне меню

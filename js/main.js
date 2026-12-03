@@ -313,6 +313,7 @@ function togglePause() {
     gameEl.classList.toggle("playing", !paused);
     gameEl.classList.toggle("frozen", paused); // зупинити CSS-анімації (мерехтіння зір, радар)
     if (paused) {
+        banner.classList.remove("show"); // напис рівня не просвічує крізь «ПАУЗА»
         releaseAll(); // відпустити щит і маневр (touch.js), щоб після паузи корабель не летів сам
         saveProgress();
         stopMusic();
@@ -355,6 +356,7 @@ observer.subscribe("gameOver", function () {
     setTimeout(function () {
         clearWorld();
         hud.classList.add("hidden");
+        banner.classList.remove("show"); // напис рівня не просвічує крізь «КОРАБЕЛЬ ЗНИЩЕНО»
         gameOverMenu.classList.remove("hidden");
     }, 1200);
 });
@@ -404,16 +406,74 @@ document.getElementById("restartBtn").onclick = function () {
     startGame(true);
 };
 document.getElementById("resumeBtn").onclick = togglePause;
+document.getElementById("pauseMenuBtn").onclick = goToMenu;
+document.getElementById("overMenuBtn").onclick = goToMenu;
+
+// ===== Головне меню =====
+
+let updateReady = false; // нова версія вже завантажилась, чекає виходу в меню
+
+function inMainMenu() {
+    return !menu.classList.contains("hidden");
+}
+
+// напис і кнопка «Продовжити» в меню: є збережена гра чи ні
+function showMenuInfo() {
+    if (hasSave()) {
+        loadProgress();
+        continueBtn.classList.remove("hidden");
+        document.getElementById("menuText").textContent =
+            "Збережено: " + currentLevel().name + ", сектор " + state.loop + " · рахунок " + state.score;
+    } else {
+        continueBtn.classList.add("hidden");
+        document.getElementById("menuText").textContent = "Захисти галактику від флоту прибульців";
+    }
+}
+
+// вийти з паузи або екрана програшу в головне меню (прогрес зберігається)
+function goToMenu() {
+    if (gameRunning) {
+        saveProgress(); // з паузи — зберігаємо, щоб потім «Продовжити»
+    }
+    gameRunning = false;
+    paused = false;
+    stopMusic();
+    clearWorld();
+    releaseAll();
+    pauseMenu.classList.add("hidden");
+    gameOverMenu.classList.add("hidden");
+    hud.classList.add("hidden");
+    banner.classList.remove("show");
+    gameEl.classList.remove("playing");
+    gameEl.classList.remove("frozen");
+    observer.emit("menuOpened");
+    menu.classList.remove("hidden");
+    showMenuInfo();
+    applyLevelLook();
+
+    // нова версія вже чекає — показуємо її одразу; інакше перевіряємо, чи не вийшла
+    if (updateReady) {
+        location.reload();
+        return;
+    }
+    checkForUpdate();
+}
+
+// попросити браузер перевірити, чи немає нової версії гри
+function checkForUpdate() {
+    if ("serviceWorker" in navigator && location.protocol !== "file:") {
+        navigator.serviceWorker.getRegistration().then(function (reg) {
+            if (reg) {
+                reg.update();
+            }
+        }).catch(function () {});
+    }
+}
 
 // ===== Запуск сторінки =====
 
 loadBest();
-if (hasSave()) {
-    loadProgress();
-    continueBtn.classList.remove("hidden");
-    document.getElementById("menuText").textContent =
-        "Збережено: " + currentLevel().name + ", сектор " + state.loop + " · рахунок " + state.score;
-}
+showMenuInfo();
 applyLevelLook();
 createFarStars();
 createStars();
@@ -429,10 +489,19 @@ if ("serviceWorker" in navigator && location.protocol !== "file:") {
         if (!hadOldVersion) {
             return; // найперше відкриття — нічого перезавантажувати
         }
-        // у меню — одразу показуємо нову версію;
-        // під час бою не перериваємо гру: нова версія буде при наступному запуску
-        if (!gameRunning) {
+        // у головному меню — одразу показуємо нову версію;
+        // у бою, на паузі чи на екрані програшу не перериваємо: оновимось при виході в меню
+        if (inMainMenu()) {
             location.reload();
+        } else {
+            updateReady = true;
+        }
+    });
+
+    // повернулись у згорнуту гру, а на екрані меню — перевіряємо оновлення
+    document.addEventListener("visibilitychange", function () {
+        if (document.visibilityState === "visible" && inMainMenu()) {
+            checkForUpdate();
         }
     });
 

@@ -158,3 +158,8 @@ observer.subscribe("gameOver", function () {
     releaseAll();
     touchControls.classList.add("hidden");
 });
+
+observer.subscribe("menuOpened", function () {
+    releaseAll();
+    touchControls.classList.add("hidden");
+});
