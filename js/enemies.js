@@ -261,6 +261,6 @@ function drawEntity(e) {
     // смужка життя
     if (e.kind === "enemy" && e.type !== "boss" && e.hp < e.maxHp) {
         e.el.classList.add("damaged");
-        e.hpFill.style.width = (e.hp / e.maxHp * 100) + "%";
+        e.hpFill.style.transform = "scaleX(" + Math.max(0, e.hp / e.maxHp) + ")";
     }
 }

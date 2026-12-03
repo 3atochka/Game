@@ -296,9 +296,23 @@ function drawPlayer() {
 }
 
 // вороги на радарі — червоні точки, постріли — помаранчеві
+// розмір радара міряємо лише при зміні розміру вікна (вимір щокадру змушує браузер перераховувати розкладку)
+let radarW = 0;
+let radarH = 0;
+
+function measureRadar() {
+    radarW = radar.clientWidth;
+    radarH = radar.clientHeight;
+}
+
+window.addEventListener("resize", measureRadar);
+
 function drawRadar() {
-    let w = radar.clientWidth;
-    let h = radar.clientHeight;
+    if (radarW === 0) {
+        measureRadar();
+    }
+    let w = radarW;
+    let h = radarH;
     let used = 0;
     for (let i = 0; i < entities.length; i += 1) {
         let e = entities[i];
@@ -314,13 +328,19 @@ function drawRadar() {
         let dist = Math.min(1, e.z / 12);
         let x = w / 2 + Math.max(-1, Math.min(1, (e.x - ship.x) / 3)) * w * 0.42;
         let y = h - dist * h * 0.9;
-        dot.className = e.kind === "shot" ? "blip shot" : "blip";
-        dot.style.left = x + "px";
-        dot.style.top = y + "px";
-        dot.style.display = "block";
+        let cls = e.kind === "shot" ? "blip shot" : "blip";
+        if (dot.className !== cls) {
+            dot.className = cls;
+        }
+        dot.style.transform = "translate(" + x + "px, " + y + "px)";
+        if (dot.style.display !== "block") {
+            dot.style.display = "block";
+        }
         used += 1;
     }
     for (let i = used; i < blips.length; i += 1) {
-        blips[i].style.display = "none";
+        if (blips[i].style.display !== "none") {
+            blips[i].style.display = "none";
+        }
     }
 }

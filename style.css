@@ -144,6 +144,9 @@ body {
     position: absolute;
     left: 0;
     top: 0;
+    /* розмір фіксований: JS тягне зорю лише через transform (scale) — без перерахунку розкладки */
+    width: 100px;
+    height: 2px;
     border-radius: 2px;
     transform-origin: 0 50%;
     background: linear-gradient(90deg, rgba(220, 240, 255, 0), #ffffff);
@@ -197,6 +200,7 @@ body {
 
 .hp-fill {
     height: 100%;
+    transform-origin: 0 50%; /* JS зменшує смужку через scaleX, а не ширину */
     border-radius: 5px;
     background: #ff3b5c;
     box-shadow: 0 0 8px #ff3b5c;
@@ -490,6 +494,8 @@ body {
 
 .blip {
     position: absolute;
+    left: 0;
+    top: 0;
     width: 0.9vh;
     height: 0.9vh;
     margin: -0.45vh;
@@ -692,8 +698,8 @@ body {
     padding: 1.2vh 1.2vw;
     border: 1px solid rgba(120, 220, 255, 0.35);
     border-radius: 1.2vh;
-    background: rgba(5, 15, 35, 0.45);
-    backdrop-filter: blur(6px);
+    /* без backdrop-filter: розмиття космосу, що рухається, перераховується щокадру — дуже дорого на телефоні */
+    background: rgba(5, 15, 35, 0.72);
     box-shadow: 0 0 2vh rgba(60, 180, 255, 0.15), inset 0 0 2vh rgba(60, 180, 255, 0.08);
 }
 
@@ -1043,11 +1049,10 @@ img {
     font-size: calc(var(--tb) * 0.3);
     letter-spacing: 0.05em;
     color: #e8f6ff;
-    background: rgba(5, 15, 35, 0.5);
+    background: rgba(5, 15, 35, 0.68);
     border: 2px solid rgba(120, 220, 255, 0.55);
     border-radius: 50%;
     box-shadow: 0 0 1.5vh rgba(60, 180, 255, 0.25), inset 0 0 1.5vh rgba(60, 180, 255, 0.15);
-    backdrop-filter: blur(4px);
     touch-action: none;
     transition: transform 0.08s, background 0.08s, box-shadow 0.08s;
 }
@@ -1235,4 +1240,12 @@ img {
         font-size: 9px;
         padding: 2px 5px;
     }
+}
+
+/* ----- Пауза: зупиняємо всі CSS-анімації гри (мерехтіння зір, радар, тривога) — бережемо батарею ----- */
+
+.game.frozen *,
+.game.frozen *::before,
+.game.frozen *::after {
+    animation-play-state: paused !important;
 }

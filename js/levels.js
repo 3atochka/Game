@@ -109,9 +109,10 @@ function drawStars() {
         let length = Math.sqrt(dx * dx + dy * dy) + 1;
         let angle = Math.atan2(dy, dx) * 180 / Math.PI;
 
-        s.el.style.width = length + "px";
-        s.el.style.height = Math.max(1, 2.4 / s.z) + "px";
+        // зоря має фіксований розмір 100x2px (CSS); довжину й товщину задає scale —
+        // так браузер не перераховує розкладку сторінки щокадру
+        let thickness = Math.max(1, 2.4 / s.z) / 2;
         s.el.style.opacity = Math.min(1, (8 - s.z) / 4);
-        s.el.style.transform = "translate(" + tail.x + "px, " + tail.y + "px) rotate(" + angle + "deg)";
+        s.el.style.transform = "translate(" + tail.x + "px, " + tail.y + "px) rotate(" + angle + "deg) scale(" + (length / 100) + ", " + thickness + ")";
     }
 }

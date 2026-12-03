@@ -193,8 +193,11 @@ function render() {
 function loop(now) {
     let dt = Math.min(0.05, (now - lastTime) / 1000 || 0);
     lastTime = now;
-    update(dt);
-    render();
+    // на паузі картинка стоїть — не рахуємо і не перемальовуємо її (бережемо батарею)
+    if (!(gameRunning && paused)) {
+        update(dt);
+        render();
+    }
     requestAnimationFrame(loop);
 }
 
@@ -203,38 +206,51 @@ function loop(now) {
 let hud = document.getElementById("hud");
 let banner = document.getElementById("banner");
 
+// HUD оновлюється щокадру, але сторінку змінюємо лише тоді, коли значення справді змінилось:
+// кожна зміна тексту чи ширини змушує браузер перераховувати розкладку
+let hudCache = {};
+
+function setText(id, text) {
+    text = String(text);
+    if (hudCache[id] !== text) {
+        hudCache[id] = text;
+        document.getElementById(id).textContent = text;
+    }
+}
+
+function setWidth(id, percent) {
+    let value = Math.round(percent * 10) / 10 + "%"; // точність 0.1% — оку не видно різниці
+    if (hudCache[id] !== value) {
+        hudCache[id] = value;
+        document.getElementById(id).style.width = value;
+    }
+}
+
 function updateHud() {
     let lvl = currentLevel();
-    document.getElementById("hullText").textContent = Math.round(state.hull / state.maxHull * 100) + "%";
-    document.getElementById("hullBar").style.width = (state.hull / state.maxHull * 100) + "%";
-    document.getElementById("energyBar").style.width = state.energy + "%";
-    document.getElementById("levelName").textContent = lvl.name;
-    document.getElementById("sectorText").textContent = "СЕКТОР " + state.loop;
-    document.getElementById("scoreText").textContent = state.score;
-    document.getElementById("bestText").textContent = Math.max(state.best, state.score);
-    document.getElementById("crystalText").textContent = state.crystals;
+    setText("hullText", Math.round(state.hull / state.maxHull * 100) + "%");
+    setWidth("hullBar", state.hull / state.maxHull * 100);
+    setWidth("energyBar", state.energy);
+    setText("levelName", lvl.name);
+    setText("sectorText", "СЕКТОР " + state.loop);
+    setText("scoreText", state.score);
+    setText("bestText", Math.max(state.best, state.score));
+    setText("crystalText", state.crystals);
 
-    let goalBar = document.getElementById("goalBar");
-    let goalText = document.getElementById("goalText");
     let center = document.getElementById("centerPanel");
     if (levelPhase === "boss" && boss) {
         center.classList.add("boss-mode");
-        goalBar.style.width = (boss.hp / boss.maxHp * 100) + "%";
-        goalText.textContent = "БОС: " + boss.hp + " / " + boss.maxHp;
+        setWidth("goalBar", boss.hp / boss.maxHp * 100);
+        setText("goalText", "БОС: " + boss.hp + " / " + boss.maxHp);
     } else {
         center.classList.remove("boss-mode");
-        goalBar.style.width = Math.min(100, state.kills / lvl.goal * 100) + "%";
-        goalText.textContent = levelPhase === "warp" ? "Гіперстрибок..." : "Знищено: " + state.kills + " / " + lvl.goal;
+        setWidth("goalBar", Math.min(100, state.kills / lvl.goal * 100));
+        setText("goalText", levelPhase === "warp" ? "Гіперстрибок..." : "Знищено: " + state.kills + " / " + lvl.goal);
     }
 
-    let emp = document.getElementById("empText");
-    if (state.crystals >= EMP_COST) {
-        emp.textContent = "EMP ГОТОВИЙ — натисни E";
-        emp.classList.add("ready");
-    } else {
-        emp.textContent = "EMP: потрібно " + EMP_COST + " 💎";
-        emp.classList.remove("ready");
-    }
+    let ready = state.crystals >= EMP_COST;
+    setText("empText", ready ? "EMP ГОТОВИЙ — натисни E" : "EMP: потрібно " + EMP_COST + " 💎");
+    document.getElementById("empText").classList.toggle("ready", ready);
 }
 
 function showBanner(text, danger) {
@@ -294,6 +310,7 @@ function togglePause() {
     paused = !paused;
     pauseMenu.classList.toggle("hidden", !paused);
     gameEl.classList.toggle("playing", !paused);
+    gameEl.classList.toggle("frozen", paused); // зупинити CSS-анімації (мерехтіння зір, радар)
     if (paused) {
         releaseAll(); // відпустити щит і маневр (touch.js), щоб після паузи корабель не летів сам
         saveProgress();
