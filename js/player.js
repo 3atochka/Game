@@ -303,6 +303,8 @@ let radarH = 0;
 function measureRadar() {
     radarW = radar.clientWidth;
     radarH = radar.clientHeight;
+    // наскільки стиснути круглий промінь, щоб він повторив овал радара
+    radar.style.setProperty("--squash", radarW > 0 ? radarH / radarW : 0.3);
 }
 
 window.addEventListener("resize", measureRadar);
@@ -325,9 +327,17 @@ function drawRadar() {
             blips.push(dot);
         }
         let dot = blips[used];
-        let dist = Math.min(1, e.z / 12);
-        let x = w / 2 + Math.max(-1, Math.min(1, (e.x - ship.x) / 3)) * w * 0.42;
-        let y = h - dist * h * 0.9;
+        // корабель — у центрі радара (там намальований трикутник), вороги — попереду, тобто вище;
+        // чим далі ворог, тим ближче точка до краю овалу
+        let u = Math.max(-1, Math.min(1, (e.x - ship.x) / 3)) * 0.9;
+        let v = -Math.min(1, e.z / 12) * 0.9;
+        let len = Math.sqrt(u * u + v * v);
+        if (len > 0.9) {
+            u = u / len * 0.9; // не виходити за овал
+            v = v / len * 0.9;
+        }
+        let x = w / 2 + u * w / 2;
+        let y = h / 2 + v * h / 2;
         let cls = e.kind === "shot" ? "blip shot" : "blip";
         if (dot.className !== cls) {
             dot.className = cls;

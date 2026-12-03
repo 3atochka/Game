@@ -505,22 +505,35 @@ body {
 }
 
 /* Живий радар: лежить точно на намальованому радарі панелі */
+/* Розмір і місце виміряні по картинці кабіни (frame.webp): центр нарисованого радара —
+   1672x941 px картинки -> (836, 816), зовнішнє кільце 253x89 px; картинка розтягнута на 106% екрана */
 .radar {
     position: absolute;
     left: 50%;
-    top: 87%;
-    width: 20vw;
-    height: 12vh;
+    top: 89%;
+    width: 16vw;
+    height: 10vh;
     transform: translate(-50%, -50%);
-    border-radius: 50%;
-    overflow: hidden;
+}
+
+/* Промінь радара. Раніше обертався сам сплюснутий овал: повернутий на 90° він ставав
+   вузьким і високим і обрізався до кривого клину. Тепер обертається КРУГ, а батьківський
+   елемент стискає його до форми радара (--squash = висота / ширина, рахує player.js). */
+.sweep-disc {
+    position: absolute;
+    left: 0;
+    top: 50%;
+    width: 100%;
+    aspect-ratio: 1;
+    transform: translateY(-50%) scaleY(var(--squash, 0.3));
 }
 
 .sweep {
     position: absolute;
     inset: 0;
     border-radius: 50%;
-    background: conic-gradient(from 0deg, var(--accent), rgba(0, 0, 0, 0) 25%);
+    /* яскравий передній край, слід тягнеться ПОЗАДУ (промінь обертається за годинниковою) */
+    background: conic-gradient(from 0deg, rgba(0, 0, 0, 0) 75%, var(--accent));
     opacity: 0.4;
     animation: sweep 2.5s linear infinite;
 }
