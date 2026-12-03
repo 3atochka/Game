@@ -314,12 +314,12 @@ body {
     background: radial-gradient(circle, rgba(77, 255, 154, 0.55), rgba(77, 255, 154, 0) 60%);
 }
 
-.crystal .item-glow {
-    background: radial-gradient(circle, rgba(109, 242, 255, 0.55), rgba(109, 242, 255, 0) 60%);
+.charge .item-glow {
+    background: radial-gradient(circle, rgba(255, 226, 122, 0.6), rgba(255, 226, 122, 0) 60%);
 }
 
 .cell img,
-.crystal img {
+.charge img {
     animation: bob 1s ease-in-out infinite alternate;
 }
 
@@ -800,6 +800,22 @@ body {
     box-shadow: 0 0 1vh rgba(73, 230, 255, 0.8);
 }
 
+/* заряд EMP: жовто-золотий, коли повний — світиться */
+.charge-fill {
+    background: linear-gradient(90deg, #ffb02e, #ffe27a);
+    box-shadow: 0 0 1vh rgba(255, 210, 90, 0.6);
+}
+
+.charge-fill.ready {
+    background: linear-gradient(90deg, #ffe27a, #ffffff);
+    box-shadow: 0 0 1.6vh rgba(255, 240, 160, 1);
+    animation: blink 1s infinite;
+}
+
+.label.ready {
+    color: #ffe27a;
+}
+
 .goal-fill {
     background: linear-gradient(90deg, #b05cff, #ff5cd6);
     box-shadow: 0 0 1vh rgba(255, 92, 214, 0.8);
@@ -853,18 +869,6 @@ body {
     font-family: "Orbitron", Arial, sans-serif;
     font-size: 2.3vh;
     margin-top: 0.6vh;
-}
-
-.emp {
-    font-size: 1.5vh;
-    color: #8aa4b8;
-    margin-top: 0.3vh;
-}
-
-.emp.ready {
-    color: #6df2ff;
-    text-shadow: 0 0 1vh #6df2ff;
-    animation: blink 1s infinite;
 }
 
 @keyframes blink {
@@ -1123,13 +1127,17 @@ img {
     height: calc(var(--tb) * 1.3);
     color: #8aa4b8;
     border-color: rgba(138, 164, 184, 0.4);
+    /* заряд заповнює кнопку по колу (--charge 0..100 ставить updateHud) */
+    background:
+        conic-gradient(rgba(255, 210, 90, 0.45) calc(var(--charge, 0) * 1%), rgba(5, 15, 35, 0.68) 0);
 }
 
-/* EMP готовий (5 кристалів) — кнопка світиться */
+/* EMP заряджений на 100% — кнопка світиться */
 .emp-btn.ready {
-    color: #6df2ff;
-    border-color: #6df2ff;
-    box-shadow: 0 0 2.5vh rgba(109, 242, 255, 0.8);
+    color: #fff3b0;
+    border-color: #ffe27a;
+    background: rgba(255, 210, 90, 0.35);
+    box-shadow: 0 0 2.5vh rgba(255, 226, 122, 0.85);
     animation: blink 1s infinite;
 }
 
@@ -1287,8 +1295,127 @@ img {
 .game.frozen .aura,
 .game.frozen .plasma,
 .game.frozen .item-glow,
-.game.frozen .crystal img,
+.game.frozen .charge img,
 .game.frozen .shield,
 .game.frozen .alarm {
     animation-play-state: paused !important;
+}
+
+/* ===== Ангар ===== */
+
+.hangar-box {
+    width: min(92vw, 900px);
+    padding: 3vh 3vw;
+}
+
+.upgrade-list {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 1.6vh 1.6vw;
+    margin-bottom: 3vh;
+}
+
+.upgrade {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    grid-template-areas:
+        "name buy"
+        "pips buy"
+        "text buy";
+    align-items: center;
+    gap: 0.6vh 1.2vw;
+    padding: 1.4vh 1.4vw;
+    text-align: left;
+    border: 1px solid rgba(120, 220, 255, 0.35);
+    border-radius: 1.2vh;
+    background: rgba(5, 15, 35, 0.72);
+}
+
+.up-name {
+    grid-area: name;
+    font-family: "Orbitron", Arial, sans-serif;
+    font-weight: 700;
+    font-size: 2.2vh;
+    color: #e8f6ff;
+}
+
+.pips {
+    grid-area: pips;
+    display: flex;
+    gap: 0.5vw;
+}
+
+.pip {
+    width: 2.6vh;
+    height: 0.9vh;
+    border-radius: 0.5vh;
+    background: rgba(255, 255, 255, 0.12);
+}
+
+.pip.on {
+    background: linear-gradient(90deg, #49e6ff, #b05cff);
+    box-shadow: 0 0 0.8vh rgba(73, 230, 255, 0.8);
+}
+
+.up-text {
+    grid-area: text;
+    font-size: 1.7vh;
+    color: #b9dcff;
+}
+
+.up-buy {
+    grid-area: buy;
+    min-width: 12vh;
+    padding: 1.4vh 1.6vw;
+}
+
+.up-buy:disabled {
+    opacity: 0.4;
+    cursor: default;
+    transform: none;
+    box-shadow: none;
+}
+
+/* низький екран (телефон горизонтально): ангар компактніший */
+@media (max-height: 500px) {
+    .hangar-box {
+        padding: 6px 12px;
+    }
+
+    .hangar-box .small-title {
+        font-size: 26px;
+    }
+
+    .hangar-box .subtitle {
+        margin: 4px 0 10px;
+    }
+
+    .upgrade-list {
+        gap: 8px;
+        margin-bottom: 10px;
+    }
+
+    .upgrade {
+        padding: 8px 10px;
+        gap: 3px 10px;
+    }
+
+    .up-name {
+        font-size: 13px;
+    }
+
+    .up-text {
+        font-size: 11px;
+    }
+
+    .pip {
+        width: 14px;
+        height: 5px;
+    }
+
+    .up-buy {
+        min-width: 70px;
+        padding: 8px 10px;
+        font-size: 12px;
+    }
 }

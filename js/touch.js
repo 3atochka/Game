@@ -137,13 +137,7 @@ function releaseAll() {
 
 window.addEventListener("blur", releaseAll);
 
-// ----- EMP світиться, коли кристалів достатньо -----
-function updateEmpButton() {
-    empBtn.classList.toggle("ready", state.crystals >= EMP_COST);
-}
-
-observer.subscribe("itemPicked", updateEmpButton);
-observer.subscribe("empUsed", updateEmpButton);
+// (як заповнюється і коли світиться кнопка EMP — оновлює updateHud у main.js)
 
 // ----- Кнопки видно лише на телефоні і лише під час гри -----
 observer.subscribe("gameStarted", function () {
@@ -151,7 +145,6 @@ observer.subscribe("gameStarted", function () {
         touchControls.classList.remove("hidden");
     }
     musicBtn.classList.toggle("off", !audio.musicOn);
-    updateEmpButton();
 });
 
 observer.subscribe("gameOver", function () {

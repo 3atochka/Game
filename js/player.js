@@ -92,7 +92,7 @@ function shoot(mx, my) {
     if (fireCooldown > 0) {
         return; // гармати ще перезаряджаються
     }
-    fireCooldown = 0.13;
+    fireCooldown = currentFireDelay(); // покращення «Скорострільність» (upgrades.js)
 
     // анімація гармат: віддача і спалах
     restartClass(document.getElementById("cannonL"), "fire");
@@ -108,7 +108,7 @@ function shoot(mx, my) {
     sparks(mx, my, currentLevel().accent, 6);
 
     if (target) {
-        damageEnemy(target, 1);
+        damageEnemy(target, currentShotDamage()); // покращення «Урон»
     }
 }
 
@@ -169,9 +169,10 @@ function playerDamage(amount) {
 
     // спершу удар приймає щит (якщо є заряд)
     if (state.energy > 0) {
-        let absorbed = Math.min(amount * SHIELD_ABSORB, state.energy);
+        let absorbFactor = SHIELD_ABSORB / currentShieldPower(); // покращення «Щит» — удар забирає менше заряду
+        let absorbed = Math.min(amount * absorbFactor, state.energy);
         state.energy -= absorbed;
-        amount -= absorbed / SHIELD_ABSORB; // те, що щит не втримав, піде в корпус
+        amount -= absorbed / absorbFactor; // те, що щит не втримав, піде в корпус
         restartClass(shieldEl, "block");
         setTimeout(function () {
             shieldEl.classList.remove("block");
@@ -203,7 +204,7 @@ function updatePlayer(dt) {
     // автощит: після SHIELD_DELAY секунд без шкоди — заряджається
     shieldCooldown = Math.max(0, shieldCooldown - dt);
     if (shieldCooldown === 0 && state.energy < 100) {
-        state.energy = Math.min(100, state.energy + SHIELD_RECHARGE * dt);
+        state.energy = Math.min(100, state.energy + SHIELD_RECHARGE * currentShieldPower() * dt);
         if (state.energy === 100) {
             observer.emit("shieldRestored"); // щит знову повний
         }

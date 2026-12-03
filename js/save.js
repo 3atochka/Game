@@ -9,7 +9,7 @@ let state = {
     hull: 100,        // життя корабля
     maxHull: 100,
     energy: 100,      // енергія щита
-    crystals: 0,      // кристали для EMP
+    charge: 0,        // заряд EMP, 0..100 (кристали тепер у upgrades.js — вони зберігаються назавжди)
     score: 0,
     best: 0,
     levelIndex: 0,    // 0 — Орбіта, 1 — Астероїди, 2 — Флот прибульців
@@ -27,7 +27,7 @@ function saveProgress() {
     }
     let data = {
         hull: state.hull,
-        crystals: state.crystals,
+        charge: state.charge,
         score: state.score,
         levelIndex: state.levelIndex,
         loop: state.loop,
@@ -41,7 +41,7 @@ function loadProgress() {
     if (saved) {
         let data = JSON.parse(saved);
         state.hull = data.hull;
-        state.crystals = data.crystals;
+        state.charge = data.charge || 0;
         state.score = data.score;
         state.levelIndex = data.levelIndex;
         state.loop = data.loop;
@@ -67,7 +67,7 @@ function resetProgress() {
     localStorage.removeItem(SAVE_KEY);
     state.hull = state.maxHull;
     state.energy = 100;
-    state.crystals = 0;
+    state.charge = 0;
     state.score = 0;
     state.levelIndex = 0;
     state.loop = 1;

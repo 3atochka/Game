@@ -235,22 +235,30 @@ function updateHud() {
     setText("sectorText", "СЕКТОР " + state.loop);
     setText("scoreText", state.score);
     setText("bestText", Math.max(state.best, state.score));
-    setText("crystalText", state.crystals);
+    setText("crystalText", meta.crystals);
+    setWidth("chargeBar", state.charge);
 
     let center = document.getElementById("centerPanel");
     if (levelPhase === "boss" && boss) {
         center.classList.add("boss-mode");
         setWidth("goalBar", boss.hp / boss.maxHp * 100);
-        setText("goalText", "БОС: " + boss.hp + " / " + boss.maxHp);
+        setText("goalText", "БОС: " + Math.ceil(boss.hp) + " / " + boss.maxHp);
     } else {
         center.classList.remove("boss-mode");
         setWidth("goalBar", Math.min(100, state.kills / lvl.goal * 100));
         setText("goalText", levelPhase === "warp" ? "Гіперстрибок..." : "Знищено: " + state.kills + " / " + lvl.goal);
     }
 
-    let ready = state.crystals >= EMP_COST;
-    setText("empText", ready ? "EMP ГОТОВИЙ — натисни E" : "EMP: потрібно " + EMP_COST + " 💎");
-    document.getElementById("empText").classList.toggle("ready", ready);
+    // заряд EMP: смужка в HUD і кнопка на телефоні, що заповнюється по колу
+    let ready = state.charge >= EMP_FULL;
+    document.getElementById("chargeBar").classList.toggle("ready", ready);
+    document.getElementById("chargeLabel").classList.toggle("ready", ready);
+    let pct = Math.floor(state.charge);
+    if (hudCache.empPct !== pct) {
+        hudCache.empPct = pct;
+        empBtn.style.setProperty("--charge", pct);
+    }
+    empBtn.classList.toggle("ready", ready);
 }
 
 function showBanner(text, danger) {
@@ -278,11 +286,13 @@ function startGame(isNew) {
     initAudio();
     startMusic();
     document.activeElement.blur(); // щоб пробіл не "натискав" кнопку меню
+    state.maxHull = maxHullFor(meta.levels.hull); // покращення «Корпус» (upgrades.js)
     if (isNew) {
         resetProgress();
     } else {
         loadProgress();
     }
+    applyUpgrades();
     clearWorld();
     levelPhase = "play";
     spawnTimer = 1;

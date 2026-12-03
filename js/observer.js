@@ -39,7 +39,7 @@ let observer = {
 // "shieldBroken"    — щит пробито (далі шкода йде в корпус)
 // "shieldRestored"  — щит знову заряджений повністю
 // "hullChanged"     — змінився стан корпусу
-// "itemPicked"      — підібрано предмет
+// "itemPicked"      — підібрано предмет ("cell" — батарея, "charge" — енергоячейка)
 // "empUsed"         — використали EMP
 // "bossAppeared"    — з'явився бос
 // "warpStart"       — гіперстрибок на новий рівень
@@ -47,3 +47,4 @@ let observer = {
 // "lowHull"         — корпус майже зруйновано (тривога)
 // "gameOver"        — гру закінчено
 // "menuOpened"      — вийшли в головне меню
+// "upgradeBought"   — куплено покращення в Ангарі

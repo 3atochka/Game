@@ -1,19 +1,36 @@
 "use strict";
 
 // ===== Механіки =====
-// 1. Збір ресурсів: енергоелементи 🔋 лагодять корпус, кристали 💎 заряджають EMP
+// 1. Предмети: батареї 🔋 лагодять корпус, енергоячейки ⚡ заряджають EMP
 // 2. Автощит: сам приймає удари, поки є заряд; заряджається, якщо 3 с не отримувати шкоди (player.js)
-// 3. EMP-вибух: клавіша E (5 кристалів) — знищує всіх ворогів на екрані, босу — сильна шкода
-// 4. Маневр: стрілки або WASD — корабель ухиляється від астероїдів і плазми
+// 3. EMP-вибух: клавіша E, коли заряд 100% — знищує всіх ворогів на екрані, босу — сильна шкода.
+//    Заряд копичиться сам (~хвилина), швидше — за збитих ворогів і енергоячейки ⚡
+// 4. Кристали 💎 — за збитих ворогів, на покращення в Ангарі (upgrades.js)
+// 5. Маневр: стрілки або WASD — корабель ухиляється від астероїдів і плазми
 // + Постріли ворогів можна збивати лазером
 
-const EMP_COST = 5;
+const EMP_FULL = 100;                 // заряд, потрібний для EMP
+const CHARGE_REGEN = EMP_FULL / 60;   // сам по собі — повний за ~60 с
+const CHARGE_PER_KILL = 4;            // за кожного збитого ворога
+const CHARGE_PER_BOSS = 20;           // за боса
+const CHARGE_PER_CELL = 25;           // за енергоячейку ⚡
 let pickupTimer = 3;
+let empBurst = false;                 // вороги, знищені самим EMP, заряду не дають
+
+function addCharge(amount) {
+    state.charge = Math.min(EMP_FULL, state.charge + amount);
+}
+
+observer.subscribe("enemyDestroyed", function (e) {
+    if (e.kind === "enemy" && !empBurst) {
+        addCharge(e.type === "boss" ? CHARGE_PER_BOSS : CHARGE_PER_KILL);
+    }
+});
 
 function spawnPickup() {
-    let type = Math.random() < 0.55 ? "crystal" : "cell";
+    let type = Math.random() < 0.55 ? "charge" : "cell";
     if (state.hull >= state.maxHull) {
-        type = "crystal";
+        type = "charge";
     }
     let p = {
         kind: "pickup",
@@ -27,7 +44,7 @@ function spawnPickup() {
         flash: 0,
         dead: false
     };
-    let src = type === "cell" ? "img/items/battery.webp" : "img/items/crystal.webp";
+    let src = type === "cell" ? "img/items/battery.webp" : "img/items/charge.svg";
     let html = '<div class="item-glow"></div>' + imgHtml(src);
     createEntityElement(p, type, html);
     entities.push(p);
@@ -50,18 +67,19 @@ function collectPickup(p) {
         popup(pos.x, pos.y, "+20 корпус", "#4dff9a");
         observer.emit("hullChanged", state.hull);
     } else {
-        state.crystals += 1;
-        sparks(pos.x, pos.y, "#6df2ff", 25);
-        popup(pos.x, pos.y, "+1 💎", "#6df2ff");
+        addCharge(CHARGE_PER_CELL);
+        sparks(pos.x, pos.y, "#ffe27a", 25);
+        popup(pos.x, pos.y, "+" + CHARGE_PER_CELL + "% ⚡", "#ffe27a");
     }
     observer.emit("itemPicked", p.type);
 }
 
 function useEmp() {
-    if (!gameRunning || paused || state.crystals < EMP_COST) {
+    if (!gameRunning || paused || state.charge < EMP_FULL) {
         return;
     }
-    state.crystals -= EMP_COST;
+    state.charge = 0;
+    empBurst = true;
     flashWhite();
     addShake(12);
     shockwave(W / 2, H * 0.45, W * 0.7, "#6df2ff");
@@ -78,10 +96,12 @@ function useEmp() {
             destroyEnemy(e);
         }
     }
+    empBurst = false;
     observer.emit("empUsed");
 }
 
 function updateMechanics(dt) {
+    addCharge(CHARGE_REGEN * dt); // заряд EMP копичиться сам
     pickupTimer -= dt;
     if (pickupTimer <= 0 && levelPhase !== "warp") {
         spawnPickup();

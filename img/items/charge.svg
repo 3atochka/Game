@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 200">
+    <!-- ⚡ Енергоячейка: заряджає EMP -->
+    <defs>
+        <linearGradient id="bolt" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="#ffffff"/>
+            <stop offset="0.35" stop-color="#fff27a"/>
+            <stop offset="1" stop-color="#ffb02e"/>
+        </linearGradient>
+        <filter id="glow" x="-50%" y="-50%" width="200%" height="200%">
+            <feGaussianBlur stdDeviation="5" result="b"/>
+            <feMerge>
+                <feMergeNode in="b"/>
+                <feMergeNode in="SourceGraphic"/>
+            </feMerge>
+        </filter>
+    </defs>
+    <path d="M72 8 L18 112 H56 L44 192 L102 82 H64 Z" fill="url(#bolt)" stroke="#fff8c8" stroke-width="4"
+          stroke-linejoin="round" filter="url(#glow)"/>
+</svg>

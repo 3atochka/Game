@@ -139,6 +139,13 @@ observer.subscribe("dodge", function () {
     noise(0.25, 0.25, "bandpass", 600, 2400); // "вжух" — ривок-ухилення
 });
 
+// покупка в Ангарі
+observer.subscribe("upgradeBought", function () {
+    tone("sine", 523, 0, 0.12, 0.12);
+    tone("sine", 659, 0, 0.12, 0.12, 0.08);
+    tone("sine", 1047, 0, 0.25, 0.12, 0.16);
+});
+
 // щит пробито: "тріск"
 observer.subscribe("shieldBroken", function () {
     noise(0.35, 0.5, "highpass", 3000, 600);

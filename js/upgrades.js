@@ -1,0 +1,208 @@
+"use strict";
+
+// ===== Кристали і покращення корабля (Ангар) =====
+// Кристали дають за збитих ворогів. Вони і куплені покращення зберігаються НАЗАВЖДИ —
+// не зникають після програшу. Купують їх в Ангарі (кнопка в головному меню).
+
+const META_KEY = "starHunterMeta";
+
+// скільки кристалів за ворога (множиться на номер сектора)
+const CRYSTALS_FOR = { asteroid: 1, ufo: 2, fighter: 3, boss: 30 };
+
+// ціна кожного з 5 рівнів покращення
+const UPGRADE_COSTS = [15, 30, 60, 100, 160];
+const UPGRADE_MAX = UPGRADE_COSTS.length;
+
+let meta = {
+    crystals: 0,
+    levels: { damage: 0, hull: 0, fireRate: 0, shield: 0 }
+};
+
+// ----- Що дає кожне покращення (lvl — від 0 до 5) -----
+
+function shotDamage(lvl) {          // шкода одного пострілу: 1 -> 2.5
+    return 1 + 0.3 * lvl;
+}
+
+function maxHullFor(lvl) {          // запас корпусу: 100 -> 200
+    return 100 + 20 * lvl;
+}
+
+function fireDelayFor(lvl) {        // перезарядка гармат, с: 0.13 -> ~0.07
+    return 0.13 * (1 - 0.09 * lvl);
+}
+
+function shieldPowerFor(lvl) {      // у скільки разів міцніший і швидше заряджається щит: 1 -> 2.25
+    return 1 + 0.25 * lvl;
+}
+
+const UPGRADES = [
+    {
+        id: "damage",
+        name: "Урон",
+        text: function (lvl) {
+            return "шкода ×" + shotDamage(lvl).toFixed(1);
+        }
+    },
+    {
+        id: "hull",
+        name: "Корпус",
+        text: function (lvl) {
+            return "запас " + maxHullFor(lvl);
+        }
+    },
+    {
+        id: "fireRate",
+        name: "Скорострільність",
+        text: function (lvl) {
+            return "темп ×" + (0.13 / fireDelayFor(lvl)).toFixed(1);
+        }
+    },
+    {
+        id: "shield",
+        name: "Щит",
+        text: function (lvl) {
+            return "міцність ×" + shieldPowerFor(lvl).toFixed(2).replace(/0$/, "");
+        }
+    }
+];
+
+// ----- Поточні значення для гри -----
+
+function currentShotDamage() {
+    return shotDamage(meta.levels.damage);
+}
+
+function currentFireDelay() {
+    return fireDelayFor(meta.levels.fireRate);
+}
+
+function currentShieldPower() {
+    return shieldPowerFor(meta.levels.shield);
+}
+
+// корпус береться з покращення (викликає startGame)
+function applyUpgrades() {
+    state.maxHull = maxHullFor(meta.levels.hull);
+    state.hull = Math.min(state.hull, state.maxHull);
+}
+
+// ----- Збереження -----
+
+function saveMeta() {
+    localStorage.setItem(META_KEY, JSON.stringify(meta));
+}
+
+function loadMeta() {
+    let saved = localStorage.getItem(META_KEY);
+    if (saved) {
+        let data = JSON.parse(saved);
+        meta.crystals = data.crystals || 0;
+        for (let id in meta.levels) {
+            meta.levels[id] = (data.levels && data.levels[id]) || 0;
+        }
+        return;
+    }
+    // перший запуск нової версії: кристали з старого збереження гри не пропадають
+    let old = localStorage.getItem(SAVE_KEY);
+    if (old) {
+        meta.crystals = JSON.parse(old).crystals || 0;
+    }
+    saveMeta();
+}
+
+// ----- Кристали за збитих ворогів -----
+
+function addCrystals(amount) {
+    meta.crystals += amount;
+    saveMeta();
+}
+
+observer.subscribe("enemyDestroyed", function (e) {
+    if (e.kind !== "enemy" || !CRYSTALS_FOR[e.type]) {
+        return; // збита плазма кристалів не дає
+    }
+    let amount = CRYSTALS_FOR[e.type] * state.loop;
+    addCrystals(amount);
+    let p = project(e.x, e.y, e.z);
+    popup(p.x, p.y + 30, "+" + amount + " 💎", "#6df2ff");
+});
+
+// ===== Екран Ангару =====
+
+let hangarMenu = document.getElementById("hangarMenu");
+let upgradeList = document.getElementById("upgradeList");
+
+function buyUpgrade(id) {
+    let lvl = meta.levels[id];
+    if (lvl >= UPGRADE_MAX || meta.crystals < UPGRADE_COSTS[lvl]) {
+        return;
+    }
+    meta.crystals -= UPGRADE_COSTS[lvl];
+    meta.levels[id] = lvl + 1;
+    saveMeta();
+    observer.emit("upgradeBought", id);
+    drawHangar();
+}
+
+// картки покращень: назва, 5 поділок рівня, що дає зараз -> після покупки, кнопка з ціною
+function drawHangar() {
+    document.getElementById("hangarCrystals").textContent = meta.crystals;
+    upgradeList.innerHTML = "";
+    for (let i = 0; i < UPGRADES.length; i += 1) {
+        let up = UPGRADES[i];
+        let lvl = meta.levels[up.id];
+        let card = document.createElement("div");
+        card.className = "upgrade";
+
+        let pips = "";
+        for (let k = 0; k < UPGRADE_MAX; k += 1) {
+            pips += '<span class="pip' + (k < lvl ? " on" : "") + '"></span>';
+        }
+        let effect = up.text(lvl);
+        if (lvl < UPGRADE_MAX) {
+            effect += " → " + up.text(lvl + 1);
+        }
+
+        card.innerHTML =
+            '<div class="up-name">' + up.name + "</div>" +
+            '<div class="pips">' + pips + "</div>" +
+            '<div class="up-text">' + effect + "</div>";
+
+        let btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "btn up-buy";
+        if (lvl >= UPGRADE_MAX) {
+            btn.textContent = "МАКС";
+            btn.disabled = true;
+        } else {
+            let cost = UPGRADE_COSTS[lvl];
+            btn.textContent = "💎 " + cost;
+            btn.disabled = meta.crystals < cost;
+            btn.onclick = function () {
+                buyUpgrade(up.id);
+            };
+        }
+        card.append(btn);
+        upgradeList.append(card);
+    }
+}
+
+function openHangar() {
+    drawHangar();
+    document.getElementById("menu").classList.add("hidden");
+    hangarMenu.classList.remove("hidden");
+}
+
+function closeHangar() {
+    hangarMenu.classList.add("hidden");
+    document.getElementById("menu").classList.remove("hidden");
+    if (updateReady) {
+        location.reload(); // поки був в Ангарі, прийшла нова версія гри (main.js)
+    }
+}
+
+document.getElementById("hangarBtn").onclick = openHangar;
+document.getElementById("hangarBackBtn").onclick = closeHangar;
+
+loadMeta();
