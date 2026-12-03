@@ -6,6 +6,18 @@
 let fxLayer = document.getElementById("fx");
 let shake = 0;
 
+// ----- Бюджет частинок -----
+// Кожна іскра і клуб диму — окремий елемент сторінки. EMP за один кадр підриває всіх ворогів
+// і без обмеження створював ~450 елементів — гра на мить завмирала.
+// Тому частинок на екрані не більше ліміту, а кожен новий вибух бере щонайбільше половину вільного місця.
+function fxLimit() {
+    return isTouch ? 120 : 240; // isTouch — у touch.js
+}
+
+function fxRoom() {
+    return Math.max(0, fxLimit() - fxLayer.childElementCount);
+}
+
 // створити div-ефект у точці (x, y); після анімації він сам видаляється
 function spawnFx(className, x, y, vars) {
     let el = document.createElement("div");
@@ -32,6 +44,7 @@ function explosion(x, y, size, colors) {
     if (isTouch) {
         count = Math.round(count / 2); // на телефоні іскор удвічі менше
     }
+    count = Math.min(count, Math.max(4, Math.floor(fxRoom() / 2))); // бюджет частинок
     for (let i = 0; i < count; i += 1) {
         let angle = Math.random() * Math.PI * 2;
         let dist = rand(size * 0.6, size * 2.2);
@@ -44,7 +57,7 @@ function explosion(x, y, size, colors) {
         });
     }
     // дим
-    let smokeCount = isTouch ? 3 : 6;
+    let smokeCount = Math.min(isTouch ? 3 : 6, Math.floor(fxRoom() / 6));
     for (let i = 0; i < smokeCount; i += 1) {
         let angle = Math.random() * Math.PI * 2;
         let dist = rand(size * 0.2, size * 0.8);
@@ -61,6 +74,7 @@ function sparks(x, y, color, count) {
     if (isTouch) {
         count = Math.ceil(count / 2);
     }
+    count = Math.min(count, fxRoom()); // бюджет частинок
     for (let i = 0; i < count; i += 1) {
         let angle = Math.random() * Math.PI * 2;
         let dist = rand(20, 70);

@@ -56,14 +56,34 @@ body {
 
 .backdrop {
     inset: -4vh -4vw;
-    background: #020617 var(--bg) center / cover no-repeat;
+    background: #020617;
+}
+
+/* Картинка фону — окремим шаром, який повільно наближається через transform.
+   (Раніше анімувався background-size: браузер перемальовував увесь фон щокадру.) */
+.backdrop::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: var(--bg) center / cover no-repeat;
     animation: slow-zoom 40s ease-in-out infinite alternate;
 }
 
 @keyframes slow-zoom {
-    to {
-        background-size: 112% auto;
+    from {
+        transform: scale(1);
     }
+    to {
+        transform: scale(1.08);
+    }
+}
+
+/* Великі шари, які JS рухає щокадру: віддаємо їх відеочипу окремими шарами,
+   щоб браузер лише зсував готову картинку, а не перемальовував її */
+#backdrop,
+#stars,
+#cockpit {
+    will-change: transform;
 }
 
 .far-star {
@@ -165,6 +185,14 @@ body {
     top: -100px;
     width: 200px;
     height: 200px;
+    /* ворог — окремий шар відеочипа: рух і масштаб без перемальовування */
+    will-change: transform;
+}
+
+/* картинка ворога теж окремий шар: світіння (drop-shadow) малюється один раз,
+   а поворот і нахил робить відеочип */
+.entity .body {
+    will-change: transform;
 }
 
 .entity > div {
@@ -327,8 +355,9 @@ body {
     width: var(--s);
     height: var(--s);
     margin: calc(var(--s) / -2);
-    background: rgba(90, 80, 110, 0.45);
-    filter: blur(6px);
+    /* м'який край — градієнтом, а не filter: blur (той перераховувався для кожного клубу щокадру) */
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(90, 80, 110, 0.5) 0%, rgba(90, 80, 110, 0.3) 45%, rgba(90, 80, 110, 0) 72%);
     animation: fly var(--t) ease-out forwards;
 }
 
@@ -343,8 +372,18 @@ body {
     width: var(--r);
     height: var(--r);
     margin: calc(var(--r) / -2);
-    border: 5px solid var(--c);
-    box-shadow: 0 0 25px var(--c), inset 0 0 25px var(--c);
+    border-radius: 50%;
+    /* кільце зі світінням — градієнтом, а не border + box-shadow:
+       розмите світіння на кільці на весь екран (EMP) браузер рахував дуже довго */
+    /* запасний варіант для старих браузерів без color-mix (iOS до 16.2) */
+    background: radial-gradient(circle closest-side, transparent 88%, var(--c) 95%, transparent 100%);
+    background: radial-gradient(circle closest-side,
+        transparent 86%,
+        color-mix(in srgb, var(--c) 35%, transparent) 90%,
+        var(--c) 95%,
+        color-mix(in srgb, var(--c) 35%, transparent) 98%,
+        transparent 100%);
+    will-change: transform, opacity;
     animation: ring-grow 0.6s ease-out forwards;
 }
 
@@ -1246,8 +1285,17 @@ img {
 
 /* ----- Пауза: зупиняємо всі CSS-анімації гри (мерехтіння зір, радар, тривога) — бережемо батарею ----- */
 
-.game.frozen *,
-.game.frozen *::before,
-.game.frozen *::after {
+/* лише нескінченні анімації: правило ".game *" браузер перевіряв би для кожного елемента щокадру */
+.game.frozen .backdrop::before,
+.game.frozen .far-star,
+.game.frozen .moon,
+.game.frozen .planet,
+.game.frozen .sweep,
+.game.frozen .aura,
+.game.frozen .plasma,
+.game.frozen .item-glow,
+.game.frozen .crystal img,
+.game.frozen .shield,
+.game.frozen .alarm {
     animation-play-state: paused !important;
 }

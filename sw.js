@@ -8,7 +8,7 @@
 // Інакше телефон і далі показуватиме стару версію з кешу.
 // Якщо додаєш новий файл (картинку, скрипт) — допиши його і в список FILES.
 
-const VERSION = "v5";
+const VERSION = "v6";
 const CACHE = "star-hunter-" + VERSION;
 
 const FILES = [
@@ -33,11 +33,9 @@ const FILES = [
     "fonts/exo-2-cyrillic-wght-normal.woff2",
     "fonts/exo-2-latin-wght-normal.woff2",
 
+    // Великі іконки (192/512, для iPhone) сюди не входять: їх бере сама система
+    // в момент встановлення на головний екран, а в кеші вони лише зайві ~780 КБ при кожному оновленні.
     "icons/favicon.png",
-    "icons/apple-touch-icon.png",
-    "icons/icon-192.png",
-    "icons/icon-512.png",
-    "icons/icon-maskable-512.png",
 
     "img/bg/level1.webp",
     "img/bg/level2.webp",
