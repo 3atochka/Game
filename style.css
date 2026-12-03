@@ -1064,12 +1064,14 @@ img {
     box-shadow: 0 0 2.5vh rgba(80, 200, 255, 0.8), inset 0 0 1.5vh rgba(150, 230, 255, 0.5);
 }
 
-/* щит і EMP — справа внизу, під великий палець */
+/* щит і EMP — зліва внизу, під лівий великий палець (правий — стріляє і свайпає).
+   row-reverse: великий ЩИТ біля краю екрана, EMP — праворуч від нього */
 .touch-actions {
     position: absolute;
-    right: max(3vw, env(safe-area-inset-right));
+    left: max(3vw, env(safe-area-inset-left));
     bottom: max(4vh, env(safe-area-inset-bottom));
     display: flex;
+    flex-direction: row-reverse;
     align-items: flex-end;
     gap: 2.5vw;
 }
