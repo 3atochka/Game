@@ -14,7 +14,9 @@ let state = {
     best: 0,
     levelIndex: 0,    // 0 — Орбіта, 1 — Астероїди, 2 — Флот прибульців
     loop: 1,          // сектор (коло): після 3-го рівня — знову 1-й, але складніше
-    kills: 0          // скільки ворогів знищено на рівні
+    kills: 0,         // скільки ворогів знищено на рівні
+    perks: {},        // покращення цього забігу: { id: рівень } (perks.js)
+    pendingPerk: false // гру закрили, поки обирали картку — запропонувати знову
 };
 
 function hasSave() {
@@ -31,7 +33,9 @@ function saveProgress() {
         score: state.score,
         levelIndex: state.levelIndex,
         loop: state.loop,
-        kills: state.kills
+        kills: state.kills,
+        perks: state.perks,
+        pendingPerk: state.pendingPerk
     };
     localStorage.setItem(SAVE_KEY, JSON.stringify(data));
 }
@@ -46,6 +50,8 @@ function loadProgress() {
         state.levelIndex = data.levelIndex;
         state.loop = data.loop;
         state.kills = data.kills;
+        state.perks = data.perks || {};
+        state.pendingPerk = data.pendingPerk || false;
     }
 }
 
@@ -72,6 +78,8 @@ function resetProgress() {
     state.levelIndex = 0;
     state.loop = 1;
     state.kills = 0;
+    state.perks = {};
+    state.pendingPerk = false;
 }
 
 // Автозбереження через обсервер

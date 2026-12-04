@@ -130,6 +130,12 @@ function completeLevel() {
         state.levelIndex = 0;
         state.loop += 1;
     }
+    levelPhase = "between";
+    // спершу гравець обирає покращення (perks.js), потім — гіперстрибок
+    openPerkChoice(startWarp);
+}
+
+function startWarp() {
     levelPhase = "warp";
     warpTimer = 2.6;
     warpSwitched = false;
@@ -323,11 +329,15 @@ function startGame(isNew) {
     updateHud();
     showBanner(currentLevel().name.toUpperCase(), false);
     observer.emit("gameStarted");
+    // гру закрили, поки обирали картку покращення — пропонуємо знову
+    if (state.pendingPerk) {
+        openPerkChoice(null);
+    }
 }
 
 function togglePause() {
-    if (!gameRunning) {
-        return;
+    if (!gameRunning || choosingPerk) {
+        return; // на екрані вибору покращення пауза не потрібна — гра й так стоїть
     }
     paused = !paused;
     pauseMenu.classList.toggle("hidden", !paused);
@@ -338,6 +348,8 @@ function togglePause() {
         releaseAll(); // відпустити щит і маневр (touch.js), щоб після паузи корабель не летів сам
         saveProgress();
         stopMusic();
+        let list = perkSummary();
+        document.getElementById("pausePerks").textContent = list ? "Покращення забігу: " + list : "";
     } else {
         initAudio(); // телефон міг "приспати" звук, поки гра була згорнута
         startMusic();

@@ -32,6 +32,7 @@
     <script src="js/enemies.js" defer></script>
     <script src="js/player.js" defer></script>
     <script src="js/mechanics.js" defer></script>
+    <script src="js/perks.js" defer></script>
     <script src="js/touch.js" defer></script>
     <script src="js/hints.js" defer></script>
     <script src="js/main.js" defer></script>
@@ -198,11 +199,21 @@
         <div class="menu-box">
             <h1 class="title small-title">ПАУЗА</h1>
             <p class="subtitle">Прогрес збережено</p>
+            <p id="pausePerks" class="pause-perks"></p>
             <div class="buttons">
                 <button type="button" id="resumeBtn" class="btn btn-main">Продовжити</button>
                 <button type="button" id="pauseSettingsBtn" class="btn">Налаштування</button>
                 <button type="button" id="pauseMenuBtn" class="btn">Головне меню</button>
             </div>
+        </div>
+    </div>
+
+    <!-- ===== Вибір покращення між рівнями (perks.js) ===== -->
+    <div id="perkMenu" class="overlay hidden">
+        <div class="menu-box perk-box">
+            <h1 class="title small-title">ОБЕРИ ПОКРАЩЕННЯ</h1>
+            <p class="subtitle">Діє до кінця цього забігу</p>
+            <div id="perkCards" class="perk-cards"></div>
         </div>
     </div>
 

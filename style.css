@@ -1650,3 +1650,157 @@ img {
         font-size: 16px;
     }
 }
+
+/* ===== Вибір покращення між рівнями (perks.js) ===== */
+
+.perk-box {
+    width: min(94vw, 1000px);
+}
+
+.perk-cards {
+    display: flex;
+    gap: 2vw;
+    justify-content: center;
+}
+
+.perk-card {
+    position: relative;
+    flex: 1 1 0;
+    max-width: 300px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 1.2vh;
+    padding: 2.6vh 1.6vw 2.2vh;
+    font-family: inherit;
+    color: #e8f6ff;
+    text-align: center;
+    background: linear-gradient(180deg, rgba(20, 45, 95, 0.92), rgba(8, 18, 42, 0.92));
+    border: 1px solid rgba(120, 220, 255, 0.5);
+    border-radius: 1.6vh;
+    box-shadow: 0 0 2.5vh rgba(60, 180, 255, 0.2);
+    cursor: pointer;
+    animation: perkIn 0.45s ease-out backwards;
+    transition: transform 0.15s, box-shadow 0.15s, border-color 0.15s;
+}
+
+.perk-card:nth-child(2) {
+    animation-delay: 0.08s;
+}
+
+.perk-card:nth-child(3) {
+    animation-delay: 0.16s;
+}
+
+@keyframes perkIn {
+    from {
+        opacity: 0;
+        transform: translateY(4vh) scale(0.92);
+    }
+}
+
+.perk-card:hover,
+.perk-card:active {
+    transform: translateY(-0.6vh) scale(1.03);
+    border-color: #8fe9ff;
+    box-shadow: 0 0 4vh rgba(80, 200, 255, 0.55);
+}
+
+/* перші 0.6 с картки не натискаються — щоб не вибрати випадково пальцем, що тримав вогонь */
+#perkMenu.arming .perk-card {
+    pointer-events: none;
+}
+
+.perk-icon {
+    font-size: 6vh;
+    line-height: 1.1;
+}
+
+.perk-name {
+    font-family: "Orbitron", Arial, sans-serif;
+    font-weight: 700;
+    font-size: 2.3vh;
+    letter-spacing: 0.04em;
+}
+
+.perk-text {
+    flex: 1;
+    font-size: 1.9vh;
+    line-height: 1.35;
+    color: #b9dcff;
+}
+
+.perk-level {
+    font-size: 2.2vh;
+    letter-spacing: 0.15em;
+    color: #ffd65c;
+}
+
+/* номер для клавіатури — лише на комп'ютері */
+.perk-key {
+    position: absolute;
+    top: 1vh;
+    left: 1vh;
+    min-width: 2.6vh;
+    padding: 0.2vh 0.5vh;
+    font-size: 1.6vh;
+    color: #8fe9ff;
+    border: 1px solid rgba(120, 220, 255, 0.45);
+    border-radius: 0.6vh;
+}
+
+@media (hover: none) and (pointer: coarse) {
+    .perk-key {
+        display: none;
+    }
+}
+
+.pause-perks {
+    max-width: 80vw;
+    margin: -2vh auto 3vh;
+    font-size: 1.9vh;
+    line-height: 1.4;
+    color: #ffd65c;
+}
+
+.pause-perks:empty {
+    display: none;
+}
+
+@media (max-height: 500px) {
+    .perk-box .small-title {
+        font-size: 24px;
+    }
+
+    .perk-box .subtitle {
+        margin: 4px 0 12px;
+        font-size: 12px;
+    }
+
+    .perk-card {
+        gap: 6px;
+        padding: 14px 10px 12px;
+        border-radius: 12px;
+    }
+
+    .perk-icon {
+        font-size: 30px;
+    }
+
+    .perk-name {
+        font-size: 13px;
+    }
+
+    .perk-text {
+        font-size: 11.5px;
+    }
+
+    .perk-level {
+        font-size: 13px;
+    }
+
+    .pause-perks {
+        margin: -6px auto 12px;
+        font-size: 11.5px;
+    }
+}

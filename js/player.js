@@ -92,7 +92,7 @@ function shoot(mx, my) {
     if (fireCooldown > 0) {
         return; // гармати ще перезаряджаються
     }
-    fireCooldown = currentFireDelay(); // покращення «Скорострільність» (upgrades.js)
+    fireCooldown = currentFireDelay() / perkFireRate(); // «Скорострільність» з Ангару і перк «Форсаж»
 
     // анімація гармат: віддача і спалах
     restartClass(document.getElementById("cannonL"), "fire");
@@ -108,7 +108,17 @@ function shoot(mx, my) {
     sparks(mx, my, currentLevel().accent, 6);
 
     if (target) {
-        damageEnemy(target, currentShotDamage()); // покращення «Урон»
+        // «Урон» з Ангару × перк «Посилені заряди»; перк «Снайпер» — шанс критичного пострілу
+        let damage = currentShotDamage() * perkDamage();
+        if (target.kind === "enemy" && Math.random() < perkCritChance()) {
+            damage *= 2.5;
+            let p = project(target.x, target.y, target.z);
+            popup(p.x, p.y - 20, "КРИТ!", "#ff5c8a");
+        }
+        damageEnemy(target, damage);
+        if (target.kind === "enemy") {
+            splitBeam(target, damage); // перк «Розщеплений промінь»
+        }
     }
 }
 

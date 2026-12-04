@@ -18,6 +18,7 @@ let pickupTimer = 3;
 let empBurst = false;                 // вороги, знищені самим EMP, заряду не дають
 
 function addCharge(amount) {
+    amount *= perkChargeMult(); // перк «Конденсатор» (perks.js)
     state.charge = Math.min(EMP_FULL, state.charge + amount);
 }
 
@@ -106,7 +107,7 @@ function updateMechanics(dt) {
     pickupTimer -= dt;
     if (pickupTimer <= 0 && levelPhase !== "warp") {
         spawnPickup();
-        pickupTimer = rand(3.5, 5.5);
+        pickupTimer = rand(3.5, 5.5) / perkPickupMult(); // перк «Магніт»
     }
 }
 
