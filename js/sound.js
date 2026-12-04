@@ -13,8 +13,29 @@ let audio = {
     musicOn: true,
     step: 0,
     nextTime: 0,
-    timer: null
+    timer: null,
+    sleepTimer: null
 };
+
+// Звуковий рушій, навіть коли нічого не грає, тримає ввімкненим звуковий чип телефона
+// і витрачає батарею. Тому без музики (пауза, меню, програш) через 2 с ми його "присипляємо",
+// а будь-який звук знову будить.
+function audioWake() {
+    clearTimeout(audio.sleepTimer);
+    audio.sleepTimer = null;
+    if (audio.ctx && audio.ctx.state === "suspended") {
+        audio.ctx.resume();
+    }
+}
+
+function audioSleepSoon() {
+    clearTimeout(audio.sleepTimer);
+    audio.sleepTimer = setTimeout(function () {
+        if (audio.ctx && audio.timer === null && audio.ctx.state === "running") {
+            audio.ctx.suspend();
+        }
+    }, 2000);
+}
 
 // Браузер дозволяє звук лише після кліку — тому викликаємо при старті гри
 function initAudio() {
@@ -53,6 +74,10 @@ function tone(type, f1, f2, dur, vol, delay, dest) {
     if (!audio.ctx) {
         return;
     }
+    if (audio.timer === null) {
+        audioWake();       // звук у меню (напр. покупка в Ангарі) — розбудити рушій
+        audioSleepSoon();  // і знову приспати, коли звук відіграє
+    }
     let t = audio.ctx.currentTime + (delay || 0);
     let osc = audio.ctx.createOscillator();
     let gain = audio.ctx.createGain();
@@ -76,6 +101,10 @@ function tone(type, f1, f2, dur, vol, delay, dest) {
 function noise(dur, vol, filterType, f1, f2, delay, dest) {
     if (!audio.ctx) {
         return;
+    }
+    if (audio.timer === null) {
+        audioWake();
+        audioSleepSoon();
     }
     let t = audio.ctx.currentTime + (delay || 0);
     let src = audio.ctx.createBufferSource();
@@ -244,6 +273,7 @@ function startMusic() {
     if (audio.timer !== null || !audio.ctx) {
         return;
     }
+    audioWake();
     let stepDur = 60 / 118 / 4;
     audio.nextTime = audio.ctx.currentTime + 0.1;
     audio.timer = setInterval(function () {
@@ -258,6 +288,7 @@ function startMusic() {
 function stopMusic() {
     clearInterval(audio.timer);
     audio.timer = null;
+    audioSleepSoon();
 }
 
 function toggleMusic() {

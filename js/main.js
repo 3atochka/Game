@@ -191,14 +191,21 @@ function render() {
 
 // ігровий цикл: браузер викликає loop ~60 разів на секунду
 function loop(now) {
+    requestAnimationFrame(loop);
+    // на паузі картинка стоїть — не рахуємо і не перемальовуємо її (бережемо батарею)
+    if (gameRunning && paused) {
+        lastTime = now;
+        return;
+    }
+    // у меню й на екрані програшу зорі за вікном летять із 30 кадрами на секунду замість 60:
+    // оку непомітно, а телефон працює вдвічі менше
+    if (!gameRunning && now - lastTime < 1000 / 30 - 4) {
+        return;
+    }
     let dt = Math.min(0.05, (now - lastTime) / 1000 || 0);
     lastTime = now;
-    // на паузі картинка стоїть — не рахуємо і не перемальовуємо її (бережемо батарею)
-    if (!(gameRunning && paused)) {
-        update(dt);
-        render();
-    }
-    requestAnimationFrame(loop);
+    update(dt);
+    render();
 }
 
 // ===== HUD =====
@@ -218,11 +225,13 @@ function setText(id, text) {
     }
 }
 
+// смужка заповнюється обрізанням (clip-path): без перерахунку розкладки сторінки.
+// Від'ємні відступи зверху/знизу/зліва — щоб не обрізати світіння смужки
 function setWidth(id, percent) {
-    let value = Math.round(percent * 10) / 10 + "%"; // точність 0.1% — оку не видно різниці
-    if (hudCache[id] !== value) {
-        hudCache[id] = value;
-        document.getElementById(id).style.width = value;
+    let rest = Math.round((100 - Math.max(0, Math.min(100, percent))) * 2) / 2; // крок 0.5% — оку не видно
+    if (hudCache[id] !== rest) {
+        hudCache[id] = rest;
+        document.getElementById(id).style.clipPath = "inset(-2vh " + rest + "% -2vh -2vh round 1vh)";
     }
 }
 

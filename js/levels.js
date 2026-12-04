@@ -58,9 +58,20 @@ function applyLevelLook() {
 
 // ===== Далекі зорі, що мерехтять =====
 
-// на телефоні зір удвічі менше — слабкому процесору легше (isTouch — у touch.js)
+// Зорі розкладені на 4 групи, і мерехтить уся група разом (кожна у своєму ритмі).
+// Раніше кожна зоря мала власну анімацію — це 110–220 анімацій одночасно, і телефон грівся.
+// На телефоні зір удвічі менше (isTouch — у touch.js)
 function createFarStars() {
     let box = document.getElementById("farStars");
+    let groups = [];
+    for (let g = 0; g < 4; g += 1) {
+        let group = document.createElement("div");
+        group.className = "layer twinkle-group";
+        group.style.animationDuration = (2.2 + g * 0.9) + "s";
+        group.style.animationDelay = (-g * 0.8) + "s";
+        box.append(group);
+        groups.push(group);
+    }
     let count = isTouch ? 110 : 220;
     for (let i = 0; i < count; i += 1) {
         let star = document.createElement("div");
@@ -70,25 +81,37 @@ function createFarStars() {
         star.style.height = size + "px";
         star.style.left = rand(0, 100) + "%";
         star.style.top = rand(0, 100) + "%";
-        star.style.animationDelay = rand(-3, 0) + "s";
-        star.style.animationDuration = rand(1.5, 4) + "s";
-        box.append(star);
+        star.style.opacity = rand(0.5, 1).toFixed(2);
+        groups[i % groups.length].append(star);
     }
 }
 
 // ===== Зорі, що летять назустріч (відчуття польоту) =====
+// Малюються на одному полотні (canvas): це один шар замість 70–140 елементів,
+// які браузеру довелося б переставляти щокадру
 
 let stars = [];
 let starSpeed = 2.2;
+let starCanvas = document.createElement("canvas");
+let starCtx = starCanvas.getContext("2d");
+let starDpr = 1;
+
+function resizeStarCanvas() {
+    // чіткість екрана, але не більше 2 — на 3x-екранах айфона різниці для тонких ліній не видно,
+    // а пікселів малювати вдвічі менше
+    starDpr = Math.min(2, window.devicePixelRatio || 1);
+    starCanvas.width = Math.round(W * starDpr);
+    starCanvas.height = Math.round(H * starDpr);
+}
 
 function createStars() {
-    let box = document.getElementById("stars");
+    starCanvas.className = "layer star-canvas";
+    document.getElementById("stars").append(starCanvas);
+    resizeStarCanvas();
+    window.addEventListener("resize", resizeStarCanvas);
     let count = isTouch ? 70 : 140;
     for (let i = 0; i < count; i += 1) {
-        let el = document.createElement("div");
-        el.className = "star";
-        box.append(el);
-        stars.push({ x: rand(-3, 3), y: rand(-2, 2), z: rand(0.2, 8), el: el });
+        stars.push({ x: rand(-3, 3), y: rand(-2, 2), z: rand(0.2, 8) });
     }
 }
 
@@ -105,20 +128,30 @@ function updateStars(dt) {
 }
 
 function drawStars() {
+    let ctx = starCtx;
+    ctx.setTransform(starDpr, 0, 0, starDpr, 0, 0);
+    ctx.clearRect(0, 0, W, H);
+    ctx.lineCap = "round";
+    // при гіперстрибку зорі блакитні
+    let rgb = gameEl.classList.contains("warp") ? "200, 235, 255" : "235, 245, 255";
     for (let i = 0; i < stars.length; i += 1) {
         let s = stars[i];
         let head = project(s.x, s.y, s.z);
         // хвіст: довший при гіперстрибку
         let tail = project(s.x, s.y, s.z + 0.05 + starSpeed * 0.012);
-        let dx = head.x - tail.x;
-        let dy = head.y - tail.y;
-        let length = Math.sqrt(dx * dx + dy * dy) + 1;
-        let angle = Math.atan2(dy, dx) * 180 / Math.PI;
-
-        // зоря має фіксований розмір 100x2px (CSS); довжину й товщину задає scale —
-        // так браузер не перераховує розкладку сторінки щокадру
-        let thickness = Math.max(1, 2.4 / s.z) / 2;
-        s.el.style.opacity = Math.min(1, (8 - s.z) / 4);
-        s.el.style.transform = "translate(" + tail.x + "px, " + tail.y + "px) rotate(" + angle + "deg) scale(" + (length / 100) + ", " + thickness + ")";
+        let alpha = Math.min(1, (8 - s.z) / 4);
+        if (alpha <= 0) {
+            continue;
+        }
+        // хвіст — прозорий, голова — яскрава
+        let grad = ctx.createLinearGradient(tail.x, tail.y, head.x, head.y);
+        grad.addColorStop(0, "rgba(" + rgb + ", 0)");
+        grad.addColorStop(1, "rgba(" + rgb + ", " + alpha.toFixed(2) + ")");
+        ctx.strokeStyle = grad;
+        ctx.lineWidth = Math.max(1, 2.4 / s.z);
+        ctx.beginPath();
+        ctx.moveTo(tail.x, tail.y);
+        ctx.lineTo(head.x, head.y);
+        ctx.stroke();
     }
 }

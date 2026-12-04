@@ -90,12 +90,16 @@ body {
     position: absolute;
     border-radius: 50%;
     background: #fff;
+}
+
+/* мерехтить уся група зір разом — 4 анімації замість сотні */
+.twinkle-group {
     animation: twinkle 3s ease-in-out infinite alternate;
 }
 
 @keyframes twinkle {
     from {
-        opacity: 0.2;
+        opacity: 0.35;
     }
     to {
         opacity: 1;
@@ -160,20 +164,9 @@ body {
 
 /* ===== Зорі, що летять назустріч ===== */
 
-.star {
-    position: absolute;
-    left: 0;
-    top: 0;
-    /* розмір фіксований: JS тягне зорю лише через transform (scale) — без перерахунку розкладки */
-    width: 100px;
-    height: 2px;
-    border-radius: 2px;
-    transform-origin: 0 50%;
-    background: linear-gradient(90deg, rgba(220, 240, 255, 0), #ffffff);
-}
-
-.warp .star {
-    background: linear-gradient(90deg, rgba(120, 200, 255, 0), #e9f7ff);
+.star-canvas {
+    width: 100%;
+    height: 100%;
 }
 
 /* ===== Вороги, постріли, предмети ===== */
@@ -245,20 +238,34 @@ body {
     object-fit: contain;
 }
 
-.ufo img {
-    filter: drop-shadow(0 0 14px rgba(120, 255, 200, 0.45));
+/* Світіння ворогів — м'який градієнт позаду картинки.
+   Раніше був filter: drop-shadow, але його браузер перераховує щокадру, коли ворог
+   наближається і росте, — на телефоні це гріло процесор і з'їдало батарею */
+.ufo .body::before,
+.fighter .body::before,
+.asteroid .body::before,
+.boss .body::before {
+    content: "";
+    position: absolute;
+    inset: -6%;
+    border-radius: 50%;
+    background: radial-gradient(closest-side, var(--glow) 30%, rgba(0, 0, 0, 0) 100%);
 }
 
-.fighter img {
-    filter: drop-shadow(0 0 14px rgba(125, 255, 154, 0.5));
+.ufo .body::before {
+    --glow: rgba(120, 255, 200, 0.22);
 }
 
-.asteroid img {
-    filter: drop-shadow(0 0 10px rgba(120, 200, 255, 0.35));
+.fighter .body::before {
+    --glow: rgba(125, 255, 154, 0.22);
 }
 
-.boss img {
-    filter: drop-shadow(0 0 24px rgba(255, 92, 214, 0.6));
+.asteroid .body::before {
+    --glow: rgba(120, 200, 255, 0.16);
+}
+
+.boss .body::before {
+    --glow: rgba(255, 92, 214, 0.3);
 }
 
 .boss .aura {
@@ -782,11 +789,13 @@ body {
     overflow: hidden;
 }
 
+/* заповнення смужки задає clip-path (обрізання), а не width:
+   зміна ширини змушує браузер перераховувати розкладку всієї сторінки, обрізання — ні */
 .bar-fill {
     height: 100%;
     width: 100%;
     border-radius: 1vh;
-    transition: width 0.15s;
+    transition: clip-path 0.15s;
 }
 
 .hull-fill {
@@ -1288,7 +1297,7 @@ img {
 
 /* лише нескінченні анімації: правило ".game *" браузер перевіряв би для кожного елемента щокадру */
 .game.frozen .backdrop::before,
-.game.frozen .far-star,
+.game.frozen .twinkle-group,
 .game.frozen .moon,
 .game.frozen .planet,
 .game.frozen .sweep,
