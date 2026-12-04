@@ -5,6 +5,9 @@
 // не зникають після програшу. Купують їх в Ангарі (кнопка в головному меню).
 
 const META_KEY = "starHunterMeta";
+// Версія економіки. Якщо збережені дані старішої версії — кристали й покращення
+// скидаються до 0 (так було при переході на новий баланс). Щоб скинути ще раз — збільш число.
+const META_VERSION = 2;
 
 // скільки кристалів за ворога (без множника сектора: інакше все прокачувалось за 1–2 забіги)
 const CRYSTALS_FOR = { asteroid: 1, ufo: 1, fighter: 2, boss: 10 };
@@ -15,6 +18,7 @@ const UPGRADE_COSTS = [40, 80, 140, 220, 320];
 const UPGRADE_MAX = UPGRADE_COSTS.length;
 
 let meta = {
+    version: META_VERSION,
     crystals: 0,
     levels: { damage: 0, hull: 0, fireRate: 0, shield: 0 }
 };
@@ -98,16 +102,14 @@ function loadMeta() {
     let saved = localStorage.getItem(META_KEY);
     if (saved) {
         let data = JSON.parse(saved);
-        meta.crystals = data.crystals || 0;
-        for (let id in meta.levels) {
-            meta.levels[id] = (data.levels && data.levels[id]) || 0;
+        if (data.version === META_VERSION) {
+            meta.crystals = data.crystals || 0;
+            for (let id in meta.levels) {
+                meta.levels[id] = (data.levels && data.levels[id]) || 0;
+            }
+            return;
         }
-        return;
-    }
-    // перший запуск нової версії: кристали з старого збереження гри не пропадають
-    let old = localStorage.getItem(SAVE_KEY);
-    if (old) {
-        meta.crystals = JSON.parse(old).crystals || 0;
+        // дані старої економіки — починаємо прокачку з нуля (meta вже нульова)
     }
     saveMeta();
 }
