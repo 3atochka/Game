@@ -268,6 +268,53 @@ body {
     --glow: rgba(255, 92, 214, 0.3);
 }
 
+/* ----- Камікадзе: червоне світіння і кільце-попередження, що пульсує ----- */
+.kamikaze .body::before,
+.bigrock .body::before {
+    content: "";
+    position: absolute;
+    inset: -6%;
+    border-radius: 50%;
+    background: radial-gradient(closest-side, var(--glow) 30%, rgba(0, 0, 0, 0) 100%);
+}
+
+.kamikaze .body::before {
+    --glow: rgba(255, 50, 50, 0.4);
+}
+
+.warn-ring {
+    inset: -18%;
+    border: 6px solid rgba(255, 60, 60, 0.85);
+    border-radius: 50%;
+    animation: warnPulse 0.6s ease-out infinite;
+}
+
+@keyframes warnPulse {
+    from {
+        opacity: 0.9;
+        transform: scale(0.75);
+    }
+    to {
+        opacity: 0;
+        transform: scale(1.15);
+    }
+}
+
+/* ----- Великий астероїд: розпечені тріщини (намальовані в картинці) і жар навколо, що пульсує ----- */
+.bigrock .body::before {
+    --glow: rgba(255, 120, 30, 0.45);
+    animation: cracksGlow 1.2s ease-in-out infinite alternate;
+}
+
+@keyframes cracksGlow {
+    from {
+        opacity: 0.55;
+    }
+    to {
+        opacity: 1;
+    }
+}
+
 .boss .aura {
     position: absolute;
     left: -60px;
@@ -1304,6 +1351,8 @@ img {
 .game.frozen .aura,
 .game.frozen .plasma,
 .game.frozen .item-glow,
+.game.frozen .warn-ring,
+.game.frozen .bigrock .body::before,
 .game.frozen .charge img,
 .game.frozen .shield,
 .game.frozen .alarm {

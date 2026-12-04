@@ -150,6 +150,8 @@ function destroyEnemy(e) {
         asteroid: ["#ffb02e", "#ff7a2e", "#fff2b0"],
         ufo: ["#49e6ff", "#ffffff", "#ff3b8a"],
         fighter: ["#7dff9a", "#ffffff", "#c070ff"],
+        kamikaze: ["#ff3b3b", "#ffb02e", "#ffffff"],
+        bigrock: ["#ffb02e", "#ff7a2e", "#fff2b0"],
         boss: ["#ff5cd6", "#ffb02e", "#ffffff"]
     };
     explosion(p.x, p.y, size, palettes[e.type]);
@@ -160,11 +162,16 @@ function destroyEnemy(e) {
         addShake(25);
         boss = null;
     } else {
-        addShake(3);
-        state.kills += 1;
+        addShake(e.type === "bigrock" ? 6 : 3);
+        if (!e.fragment) {
+            state.kills += 1; // уламки великого астероїда в ціль рівня не рахуються
+        }
+    }
+    if (e.type === "bigrock" && !empBurst) {
+        spawnFragments(e); // розколовся! (EMP знищує його цілком)
     }
 
-    let points = ENEMY_TYPES[e.type].score * state.loop;
+    let points = (e.fragment ? 20 : ENEMY_TYPES[e.type].score) * state.loop;
     state.score += points;
     popup(p.x, p.y - size, "+" + points, "#ffe9a8");
     observer.emit("enemyDestroyed", e);

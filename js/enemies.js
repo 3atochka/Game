@@ -1,6 +1,6 @@
 "use strict";
 
-// ===== Вороги: астероїди, тарілки НЛО, винищувачі, материнський корабель (бос) =====
+// ===== Вороги: астероїди, тарілки НЛО, винищувачі, камікадзе, материнський корабель (бос) =====
 // Кожен об'єкт живе в 3D: x, y — зміщення, z — відстань від нас (чим менше, тим ближче).
 // На сторінці кожен об'єкт — це div з картинкою, який JS пересуває і збільшує, коли він наближається.
 
@@ -12,6 +12,8 @@ const ENEMY_TYPES = {
     asteroid: { hp: 2, r: 0.32, score: 50 },
     ufo: { hp: 4, r: 0.45, score: 120 },
     fighter: { hp: 3, r: 0.4, score: 150 },
+    kamikaze: { hp: 2, r: 0.34, score: 180 },  // летить прямо в корабель і розганяється
+    bigrock: { hp: 4, r: 0.6, score: 120 },    // великий астероїд: збитий — розколюється на 3 уламки
     boss: { hp: 55, r: 1.6, score: 2500 }
 };
 
@@ -19,6 +21,8 @@ const ENEMY_TYPES = {
 const ENEMY_IMAGES = {
     ufo: "img/enemies/ufo.webp",
     fighter: "img/enemies/fighter.webp",
+    kamikaze: "img/enemies/kamikaze.svg",
+    bigrock: "img/enemies/bigrock.webp",
     boss: "img/enemies/boss.webp",
     asteroid: ["img/enemies/asteroid-1.webp", "img/enemies/asteroid-2.webp", "img/enemies/asteroid-3.webp"]
 };
@@ -38,16 +42,25 @@ function enemyCount() {
 }
 
 // випадковий тип ворога за "вагами" рівня
+// (з 2-го сектора камікадзе й великі астероїди трапляються на всіх рівнях)
 function randomEnemyType() {
-    let weights = currentLevel().spawn;
-    let roll = Math.random();
-    if (roll < weights.asteroid) {
-        return "asteroid";
+    let weights = Object.assign({}, currentLevel().spawn);
+    if (state.loop >= 2) {
+        weights.kamikaze = (weights.kamikaze || 0) + 0.08;
+        weights.bigrock = (weights.bigrock || 0) + 0.06;
     }
-    if (roll < weights.asteroid + weights.ufo) {
-        return "ufo";
+    let sum = 0;
+    for (let type in weights) {
+        sum += weights[type];
     }
-    return "fighter";
+    let roll = Math.random() * sum;
+    for (let type in weights) {
+        roll -= weights[type];
+        if (roll < 0) {
+            return type;
+        }
+    }
+    return "ufo";
 }
 
 // створює div для об'єкта і додає його на сторінку
@@ -95,6 +108,24 @@ function spawnEnemy(type) {
         e.y = rand(-0.45, 0.3);
         e.vz = -rand(1.8, 2.7) * (0.8 + diff * 0.2);
         createEntityElement(e, "asteroid", imgHtml(randomAsteroidImage()));
+    } else if (type === "bigrock") {
+        // великий, повільний і міцний; з тріщинами, що світяться
+        e.r = rand(0.55, 0.68);
+        e.hp = Math.max(2, Math.round(e.r * 7 * diff));
+        e.x = rand(-0.6, 0.6);
+        e.y = rand(-0.35, 0.2);
+        e.vz = -rand(1.3, 1.8) * (0.8 + diff * 0.2);
+        e.rotSpeed = rand(-35, 35);
+        createEntityElement(e, "bigrock", imgHtml(ENEMY_IMAGES.bigrock));
+        observer.emit("bigrockIncoming", e);
+    } else if (type === "kamikaze") {
+        // з'являється збоку і летить на корабель, розганяючись
+        e.x = rand(-1.6, 1.6);
+        e.y = rand(-0.6, 0.2);
+        e.vz = -1.6;
+        e.rotSpeed = 260;
+        createEntityElement(e, "kamikaze", '<div class="warn-ring"></div>' + imgHtml(ENEMY_IMAGES.kamikaze));
+        observer.emit("kamikazeIncoming", e);
     } else {
         // НЛО, винищувач і бос прилітають і "зависають" перед нами
         e.baseX = rand(-1.5, 1.5);
@@ -161,20 +192,64 @@ function enemyFire(e, offsetX) {
     observer.emit("enemyFired", e);
 }
 
+// великий астероїд розколюється на 3 уламки, що розлітаються в сторони
+function spawnFragments(rock) {
+    for (let i = 0; i < 3; i += 1) {
+        let f = spawnEnemy("asteroid");
+        f.fragment = true;               // не рахується в ціль рівня і не дає кристалів
+        f.r = rand(0.15, 0.2);
+        f.hp = 1;
+        f.maxHp = 1;
+        f.x = rock.x;
+        f.y = rock.y;
+        f.z = rock.z;
+        let angle = (i / 3) * Math.PI * 2 + rand(-0.5, 0.5);
+        f.vx = Math.cos(angle) * 0.55;
+        f.vy = Math.sin(angle) * 0.3;
+        f.vz = rock.vz * 1.5;            // уламки швидші
+        f.rotSpeed = rand(-200, 200);
+    }
+}
+
 function updateEnemy(e, dt) {
     e.t += dt;
     e.flash = Math.max(0, e.flash - dt);
     e.rot += e.rotSpeed * dt;
 
-    if (e.type === "asteroid") {
+    if (e.type === "asteroid" || e.type === "bigrock") {
         e.z += e.vz * dt;
+        e.x += (e.vx || 0) * dt; // уламки розлітаються
+        e.y += (e.vy || 0) * dt;
         if (e.z < 0.35) {
             e.dead = true;
             // летить прямо в корабель? (можна ухилитися маневром)
-            if (hitsShip(e.x, e.y, 0.6, 0.45)) {
+            let big = e.type === "bigrock";
+            if (hitsShip(e.x, e.y, big ? 0.8 : 0.6, big ? 0.55 : 0.45)) {
                 let p = project(e.x, e.y, 0.5);
-                explosion(p.x, p.y, H * 0.12, ["#ffb02e", "#ff5b2e", "#fff2b0"]);
-                playerDamage(14 * damageScale());
+                explosion(p.x, p.y, H * (big ? 0.2 : 0.12), ["#ffb02e", "#ff5b2e", "#fff2b0"]);
+                playerDamage((big ? 20 : (e.fragment ? 7 : 14)) * damageScale());
+            }
+        }
+        return;
+    }
+
+    if (e.type === "kamikaze") {
+        // розганяється і доводить ціль на корабель; зблизька вже не доводить — можна ухилитися
+        e.vz = Math.max(-6, e.vz - 1.6 * dt);
+        e.z += e.vz * dt;
+        if (e.z > 3.2) {
+            let steer = 1.3 * dt;
+            e.x += Math.max(-steer, Math.min(steer, ship.x - e.x));
+            e.y += Math.max(-steer, Math.min(steer, ship.y - e.y));
+        }
+        if (e.z < 0.4) {
+            e.dead = true;
+            let p = project(e.x, e.y, 0.5);
+            explosion(p.x, p.y, H * 0.16, ["#ff3b3b", "#ffb02e", "#ffffff"]);
+            if (hitsShip(e.x, e.y, 0.45, 0.38)) {
+                playerDamage(22 * damageScale());
+            } else {
+                observer.emit("shotDodged"); // ухилився від камікадзе
             }
         }
         return;
@@ -245,7 +320,7 @@ function drawEntity(e) {
     let scale = size / 100;              // div має радіус 100px
 
     let angle = 0;
-    if (e.type === "asteroid") {
+    if (e.type === "asteroid" || e.type === "bigrock" || e.type === "kamikaze") {
         angle = e.rot;
     }
     if (e.type === "fighter") {

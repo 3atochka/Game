@@ -18,7 +18,7 @@ let levels = [
         accent: "#ffb02e",
         goal: 16,
         spawnEvery: 1.05,
-        spawn: { asteroid: 0.7, ufo: 0.15, fighter: 0.15 },
+        spawn: { asteroid: 0.55, bigrock: 0.15, ufo: 0.15, fighter: 0.15 },
         boss: false
     },
     {
@@ -26,7 +26,7 @@ let levels = [
         accent: "#7dff9a",
         goal: 14,
         spawnEvery: 1.3,
-        spawn: { asteroid: 0.1, ufo: 0.45, fighter: 0.45 },
+        spawn: { asteroid: 0.1, ufo: 0.4, fighter: 0.35, kamikaze: 0.15 },
         boss: true
     }
 ];

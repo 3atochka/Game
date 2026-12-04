@@ -163,6 +163,12 @@ observer.subscribe("blocked", function () {
     noise(0.15, 0.15, "highpass", 4000, 2000);
 });
 
+// камікадзе: тривожне "бі-бі"
+observer.subscribe("kamikazeIncoming", function () {
+    tone("square", 980, 980, 0.07, 0.07);
+    tone("square", 980, 980, 0.07, 0.07, 0.13);
+});
+
 observer.subscribe("dodge", function () {
     noise(0.25, 0.25, "bandpass", 600, 2400); // "вжух" — ривок-ухилення
 });

@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200">
+  <defs>
+    <radialGradient id="core" cx="50%" cy="50%" r="50%">
+      <stop offset="0" stop-color="#fff6d0"/>
+      <stop offset="0.35" stop-color="#ffb02e"/>
+      <stop offset="0.75" stop-color="#ff2a2a"/>
+      <stop offset="1" stop-color="#ff2a2a" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="hull" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#5a5f73"/>
+      <stop offset="0.5" stop-color="#2b2f3d"/>
+      <stop offset="1" stop-color="#14161f"/>
+    </linearGradient>
+    <linearGradient id="spike" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#ff6b4a"/>
+      <stop offset="1" stop-color="#8a1020"/>
+    </linearGradient>
+  </defs>
+  <!-- шипи -->
+  <g fill="url(#spike)" stroke="#2a0a10" stroke-width="2">
+    <polygon points="100,6 114,60 86,60"/>
+    <polygon points="194,100 140,114 140,86"/>
+    <polygon points="100,194 86,140 114,140"/>
+    <polygon points="6,100 60,86 60,114"/>
+    <polygon points="166,34 134,80 120,66"/>
+    <polygon points="166,166 120,134 134,120"/>
+    <polygon points="34,166 66,120 80,134"/>
+    <polygon points="34,34 80,66 66,80"/>
+  </g>
+  <!-- корпус -->
+  <circle cx="100" cy="100" r="50" fill="url(#hull)" stroke="#0b0c12" stroke-width="3"/>
+  <circle cx="100" cy="100" r="42" fill="none" stroke="#ff3b3b" stroke-width="3" stroke-dasharray="14 8" opacity="0.85"/>
+  <!-- палаюче ядро -->
+  <circle cx="100" cy="100" r="30" fill="url(#core)"/>
+  <circle cx="100" cy="100" r="11" fill="#fffbe8"/>
+  <!-- відблиск -->
+  <path d="M68 78 A40 40 0 0 1 96 58" fill="none" stroke="#ffffff" stroke-opacity="0.35" stroke-width="5" stroke-linecap="round"/>
+</svg>

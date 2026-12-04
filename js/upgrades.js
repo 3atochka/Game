@@ -10,7 +10,7 @@ const META_KEY = "starHunterMeta";
 const META_VERSION = 2;
 
 // скільки кристалів за ворога (без множника сектора: інакше все прокачувалось за 1–2 забіги)
-const CRYSTALS_FOR = { asteroid: 1, ufo: 1, fighter: 2, boss: 10 };
+const CRYSTALS_FOR = { asteroid: 1, ufo: 1, fighter: 2, kamikaze: 2, bigrock: 2, boss: 10 };
 
 // ціна кожного з 5 рівнів покращення (усі 4 покращення до максимуму — 3200 💎,
 // це ~10 забігів середнього гравця: за симуляцією він заробляє ~300 💎 за забіг)
@@ -122,8 +122,8 @@ function addCrystals(amount) {
 }
 
 observer.subscribe("enemyDestroyed", function (e) {
-    if (e.kind !== "enemy" || !CRYSTALS_FOR[e.type]) {
-        return; // збита плазма кристалів не дає
+    if (e.kind !== "enemy" || !CRYSTALS_FOR[e.type] || e.fragment) {
+        return; // збита плазма й уламки великого астероїда кристалів не дають
     }
     let amount = Math.ceil(CRYSTALS_FOR[e.type] * diffMode().crystals * perkCrystalMult()); // «Складно» — +50%
     addCrystals(amount);
