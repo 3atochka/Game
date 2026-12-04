@@ -17,6 +17,16 @@ const ENEMY_TYPES = {
     boss: { hp: 55, r: 1.6, score: 2500 }
 };
 
+// Боси: у кожної локації свій, зі своєю атакою (у levels.js рівень вказує, якого боса кликати)
+const BOSSES = {
+    // Орбіта Землі: випускає рої дронів-камікадзе
+    carrier: { name: "ДРОНОНОСЕЦЬ", hp: 26, r: 1.35, score: 1200, crystals: 5, img: "img/enemies/carrier.webp" },
+    // Астероїдне поле: жбурляє розпечені астероїди і б'є гравітаційним променем
+    driller: { name: "ГРАВІТАЦІЙНИЙ БУР", hp: 30, r: 1.3, score: 1200, crystals: 5, img: "img/enemies/driller.webp" },
+    // Флот прибульців: залпи плазми з трьох гармат і помічники-винищувачі
+    mother: { name: "МАТЕРИНСЬКИЙ КОРАБЕЛЬ", hp: 55, r: 1.6, score: 2500, crystals: 10, img: "img/enemies/boss.webp" }
+};
+
 // Картинки ворогів (папка img/enemies)
 const ENEMY_IMAGES = {
     ufo: "img/enemies/ufo.webp",
@@ -80,8 +90,11 @@ function randomAsteroidImage() {
     return list[Math.floor(Math.random() * list.length)];
 }
 
-function spawnEnemy(type) {
+function spawnEnemy(type, bossKind) {
     let info = ENEMY_TYPES[type];
+    if (type === "boss") {
+        info = BOSSES[bossKind || "mother"];
+    }
     let diff = difficulty();
     let e = {
         kind: "enemy",
@@ -145,6 +158,7 @@ function spawnEnemy(type) {
             createEntityElement(e, "fighter", imgHtml(ENEMY_IMAGES.fighter));
         }
         if (type === "boss") {
+            e.bossKind = bossKind || "mother";
             e.z = 16;
             e.baseX = 0;
             e.baseY = -0.45;
@@ -152,7 +166,14 @@ function spawnEnemy(type) {
             e.amp = 1.2;
             e.speed = 0.35;
             e.fireTimer = 2;
-            createEntityElement(e, "boss", '<div class="aura"></div>' + imgHtml(ENEMY_IMAGES.boss));
+            e.attackTimer = 3;   // особлива атака: дрони / астероїд
+            e.beamTimer = 5;     // промінь бура
+            e.beam = null;
+            let html = '<div class="aura"></div>' + imgHtml(info.img);
+            if (e.bossKind === "driller") {
+                html += '<img class="drill" src="img/enemies/drill.webp" alt="" draggable="false">'; // бур крутиться
+            }
+            createEntityElement(e, "boss boss-" + e.bossKind, html);
             boss = e;
         }
     }
@@ -247,7 +268,7 @@ function updateEnemy(e, dt) {
             let p = project(e.x, e.y, 0.5);
             explosion(p.x, p.y, H * 0.16, ["#ff3b3b", "#ffb02e", "#ffffff"]);
             if (hitsShip(e.x, e.y, 0.45, 0.38)) {
-                playerDamage(22 * damageScale());
+                playerDamage((e.drone ? 12 : 22) * damageScale()); // дрон боса слабший
             } else {
                 observer.emit("shotDodged"); // ухилився від камікадзе
             }
@@ -289,13 +310,127 @@ function updateEnemy(e, dt) {
                 e.fireTimer = rand(1.2, 2.0) / (diff * diffMode().fire);
             }
             if (e.type === "boss") {
-                enemyFire(e, -0.6);
-                enemyFire(e, 0);
-                enemyFire(e, 0.6);
-                e.fireTimer = rand(1.6, 2.2) / (diff * diffMode().fire);
+                bossFire(e, diff);
             }
         }
+        if (e.type === "boss") {
+            bossSpecial(e, dt);
+        }
     }
+}
+
+// звичайний вогонь боса
+function bossFire(e, diff) {
+    let rate = diff * diffMode().fire;
+    if (e.bossKind === "mother") {
+        enemyFire(e, -0.6);
+        enemyFire(e, 0);
+        enemyFire(e, 0.6);
+        e.fireTimer = rand(1.6, 2.2) / rate;
+    } else if (e.bossKind === "carrier") {
+        // гармати на крилах — по черзі
+        e.side = -(e.side || 1);
+        enemyFire(e, e.side * 0.8);
+        e.fireTimer = rand(1.6, 2.4) / rate;
+    } else {
+        enemyFire(e, 0);
+        e.fireTimer = rand(2.4, 3.2) / rate;
+    }
+}
+
+// особливі атаки
+function bossSpecial(e, dt) {
+    let rate = difficulty() * diffMode().fire;
+    e.attackTimer -= dt;
+    if (e.bossKind === "carrier" && e.attackTimer <= 0) {
+        // випускає двох дронів-камікадзе з ангара
+        e.attackTimer = rand(4, 5) / rate;
+        for (let i = 0; i < 2; i += 1) {
+            let d = spawnEnemy("kamikaze");
+            d.drone = true;
+            d.fragment = true;   // не дає кристалів і очок як звичайний ворог
+            d.r = 0.22;
+            d.hp = 1;
+            d.maxHp = 1;
+            d.x = e.x + (i === 0 ? -0.35 : 0.35);
+            d.y = e.y + 0.25;
+            d.z = e.z - 0.3;
+            d.vz = -1.2;
+        }
+    }
+    if (e.bossKind === "driller") {
+        if (e.attackTimer <= 0) {
+            // жбурляє розпечений астероїд у бік корабля
+            e.attackTimer = rand(3.2, 4.2) / rate;
+            let rock = spawnEnemy("bigrock");
+            rock.fragment = true;
+            rock.r = rand(0.42, 0.5);
+            rock.hp = Math.max(2, Math.round(3 * diffMode().hp));
+            rock.maxHp = rock.hp;
+            rock.x = e.x + rand(-0.4, 0.4);
+            rock.y = e.y + 0.2;
+            rock.z = e.z - 0.3;
+            rock.vz = -2.4;
+            let time = rock.z / 2.4;
+            rock.vx = (ship.x - rock.x) / time * 0.8;
+            rock.vy = (ship.y - rock.y) / time * 0.6;
+        }
+        updateBeam(e, dt);
+    }
+}
+
+// ----- Гравітаційний промінь бура -----
+// Спершу 1.2 с на місці корабля світиться червона смуга-попередження, потім б'є промінь.
+// Хто встиг відлетіти вбік — цілий.
+const BEAM_WARN = 1.2;
+const BEAM_FIRE = 0.35;
+const BEAM_HALF = 0.32;   // півширина променя (у світових одиницях)
+
+function updateBeam(e, dt) {
+    if (e.beam === null) {
+        e.beamTimer -= dt;
+        if (e.beamTimer <= 0) {
+            let el = document.createElement("div");
+            el.className = "boss-beam warn";
+            worldLayer.append(el);
+            e.beam = { x: ship.x, t: 0, fired: false, el: el };
+            observer.emit("beamWarning");
+        }
+        return;
+    }
+    let b = e.beam;
+    b.t += dt;
+    if (!b.fired && b.t >= BEAM_WARN) {
+        b.fired = true;
+        b.el.className = "boss-beam fire";
+        addShake(8);
+        observer.emit("beamFired");
+        if (Math.abs(ship.x - b.x) < BEAM_HALF) {
+            playerDamage(18 * damageScale());
+        } else {
+            observer.emit("beamDodged");
+        }
+    }
+    if (b.t >= BEAM_WARN + BEAM_FIRE) {
+        removeBeam(e);
+        e.beamTimer = rand(5, 6.5) / (difficulty() * diffMode().fire);
+    }
+}
+
+function removeBeam(e) {
+    if (e.beam) {
+        e.beam.el.remove();
+        e.beam = null;
+    }
+}
+
+// смуга променя — вертикальна колона на всю висоту, там, де був корабель
+function drawBeam(e) {
+    let b = e.beam;
+    let p = project(b.x, 0, 1.5);
+    let width = BEAM_HALF * 2 * focal() / 1.5;
+    b.el.style.transform = "translateX(" + (p.x - width / 2) + "px)";
+    b.el.style.width = width + "px";
 }
 
 function updateShot(s, dt) {
@@ -328,6 +463,9 @@ function drawEntity(e) {
     }
 
     e.el.style.transform = "translate(" + p.x + "px, " + p.y + "px) scale(" + scale + ")";
+    if (e.beam) {
+        drawBeam(e);
+    }
     e.body.style.transform = "rotate(" + angle + "deg)"; // крутиться лише картинка, а не смужка життя
     e.el.style.zIndex = Math.round(2000 - e.z * 100);         // ближчі — поверх далеких
     e.el.style.opacity = Math.max(0, Math.min(1, (12 - e.z) / 3)); // плавна поява

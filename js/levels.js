@@ -11,7 +11,7 @@ let levels = [
         goal: 12,
         spawnEvery: 1.7,
         spawn: { asteroid: 0.35, ufo: 0.5, fighter: 0.15 },
-        boss: false
+        boss: "carrier"
     },
     {
         name: "Астероїдне поле",
@@ -19,7 +19,7 @@ let levels = [
         goal: 16,
         spawnEvery: 1.05,
         spawn: { asteroid: 0.55, bigrock: 0.15, ufo: 0.15, fighter: 0.15 },
-        boss: false
+        boss: "driller"
     },
     {
         name: "Флот прибульців",
@@ -27,7 +27,7 @@ let levels = [
         goal: 14,
         spawnEvery: 1.3,
         spawn: { asteroid: 0.1, ufo: 0.4, fighter: 0.35, kamikaze: 0.15 },
-        boss: true
+        boss: "mother"
     }
 ];
 

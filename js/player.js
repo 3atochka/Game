@@ -160,6 +160,7 @@ function destroyEnemy(e) {
         explosion(p.x + size * 0.7, p.y, size * 0.7, palettes.boss);
         flashWhite();
         addShake(25);
+        removeBeam(e);
         boss = null;
     } else {
         addShake(e.type === "bigrock" ? 6 : 3);
@@ -167,11 +168,12 @@ function destroyEnemy(e) {
             state.kills += 1; // уламки великого астероїда в ціль рівня не рахуються
         }
     }
-    if (e.type === "bigrock" && !empBurst) {
-        spawnFragments(e); // розколовся! (EMP знищує його цілком)
+    if (e.type === "bigrock" && !empBurst && !e.fragment) {
+        spawnFragments(e); // розколовся! (EMP знищує його цілком; камені, кинуті босом, не розколюються)
     }
 
-    let points = (e.fragment ? 20 : ENEMY_TYPES[e.type].score) * state.loop;
+    let base = e.type === "boss" ? BOSSES[e.bossKind].score : ENEMY_TYPES[e.type].score;
+    let points = (e.fragment ? 20 : base) * state.loop;
     state.score += points;
     popup(p.x, p.y - size, "+" + points, "#ffe9a8");
     observer.emit("enemyDestroyed", e);

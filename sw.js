@@ -8,7 +8,7 @@
 // Інакше телефон і далі показуватиме стару версію з кешу.
 // Якщо додаєш новий файл (картинку, скрипт) — допиши його і в список FILES.
 
-const VERSION = "v18";
+const VERSION = "v19";
 const CACHE = "star-hunter-" + VERSION;
 
 const FILES = [
@@ -57,6 +57,9 @@ const FILES = [
     "img/items/charge.svg",
     "img/enemies/kamikaze.svg",
     "img/enemies/bigrock.webp",
+    "img/enemies/carrier.webp",
+    "img/enemies/driller.webp",
+    "img/enemies/drill.webp",
     "img/planets/alien.webp",
     "img/planets/earth.webp",
     "img/planets/gas-giant.webp",

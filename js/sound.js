@@ -218,6 +218,15 @@ observer.subscribe("bossAppeared", function () {
     tone("sawtooth", 58, 50, 2.5, 0.2);
 });
 
+// промінь бура: наростаючий гул попередження, потім удар
+observer.subscribe("beamWarning", function () {
+    tone("sawtooth", 120, 520, 1.2, 0.1);
+});
+observer.subscribe("beamFired", function () {
+    noise(0.5, 0.35, "lowpass", 2400, 200);
+    tone("square", 90, 40, 0.4, 0.15);
+});
+
 observer.subscribe("lowHull", function () {
     tone("square", 880, 0, 0.15, 0.06);
     tone("square", 660, 0, 0.15, 0.06, 0.18);

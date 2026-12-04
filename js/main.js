@@ -89,9 +89,9 @@ function updateLevel(dt) {
         if (state.kills >= lvl.goal) {
             if (lvl.boss) {
                 levelPhase = "boss";
-                spawnEnemy("boss");
-                showBanner("МАТЕРИНСЬКИЙ КОРАБЕЛЬ", true);
-                observer.emit("bossAppeared");
+                spawnEnemy("boss", lvl.boss);
+                showBanner(BOSSES[lvl.boss].name, true);
+                observer.emit("bossAppeared", lvl.boss);
             } else {
                 completeLevel();
             }
@@ -99,11 +99,12 @@ function updateLevel(dt) {
     }
 
     if (levelPhase === "boss") {
-        // поки бос живий — інколи прилітають помічники
+        // поки материнський корабель живий — інколи прилітають помічники
+        // (інші боси приводять своїх: дронів або астероїди)
         spawnTimer -= dt;
         if (spawnTimer <= 0) {
             spawnTimer = 4;
-            if (enemyCount() < 3) {
+            if (lvl.boss === "mother" && enemyCount() < 3) {
                 spawnEnemy("fighter");
             }
         }
@@ -299,6 +300,7 @@ let continueBtn = document.getElementById("continueBtn");
 function clearWorld() {
     for (let i = 0; i < entities.length; i += 1) {
         entities[i].el.remove();
+        removeBeam(entities[i]); // промінь бура, якщо був
     }
     entities = [];
     boss = null;

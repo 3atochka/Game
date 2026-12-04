@@ -125,7 +125,8 @@ observer.subscribe("enemyDestroyed", function (e) {
     if (e.kind !== "enemy" || !CRYSTALS_FOR[e.type] || e.fragment) {
         return; // збита плазма й уламки великого астероїда кристалів не дають
     }
-    let amount = Math.ceil(CRYSTALS_FOR[e.type] * diffMode().crystals * perkCrystalMult()); // «Складно» — +50%
+    let base = e.type === "boss" ? BOSSES[e.bossKind].crystals : CRYSTALS_FOR[e.type];
+    let amount = Math.ceil(base * diffMode().crystals * perkCrystalMult()); // «Складно» — +50%
     addCrystals(amount);
     let p = project(e.x, e.y, e.z);
     popup(p.x, p.y + 30, "+" + amount + " 💎", "#6df2ff");
