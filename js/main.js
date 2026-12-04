@@ -130,9 +130,14 @@ function completeLevel() {
         state.levelIndex = 0;
         state.loop += 1;
     }
-    levelPhase = "between";
-    // спершу гравець обирає покращення (perks.js), потім — гіперстрибок
-    openPerkChoice(startWarp);
+    // після боса (сектор пройдено) гравець обирає покращення (perks.js), потім — гіперстрибок.
+    // Картка після кожного рівня робила гру втричі легшою, тому — раз за сектор
+    if (state.levelIndex === 0) {
+        levelPhase = "between";
+        openPerkChoice(startWarp);
+    } else {
+        startWarp();
+    }
 }
 
 function startWarp() {
