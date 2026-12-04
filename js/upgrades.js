@@ -125,7 +125,7 @@ observer.subscribe("enemyDestroyed", function (e) {
     if (e.kind !== "enemy" || !CRYSTALS_FOR[e.type]) {
         return; // збита плазма кристалів не дає
     }
-    let amount = CRYSTALS_FOR[e.type];
+    let amount = Math.ceil(CRYSTALS_FOR[e.type] * diffMode().crystals); // «Складно» — +50%
     addCrystals(amount);
     let p = project(e.x, e.y, e.z);
     popup(p.x, p.y + 30, "+" + amount + " 💎", "#6df2ff");

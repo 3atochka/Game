@@ -125,6 +125,7 @@ function spawnEnemy(type) {
             boss = e;
         }
     }
+    e.hp = Math.max(1, Math.round(e.hp * diffMode().hp)); // режим складності (settings.js)
     e.maxHp = e.hp;
     entities.push(e);
     return e;
@@ -206,17 +207,17 @@ function updateEnemy(e, dt) {
             let diff = difficulty();
             if (e.type === "ufo") {
                 enemyFire(e);
-                e.fireTimer = rand(2.0, 3.0) / diff; // трохи частіше, щоб і в 1-му секторі було цікаво
+                e.fireTimer = rand(2.0, 3.0) / (diff * diffMode().fire); // трохи частіше, щоб і в 1-му секторі було цікаво
             }
             if (e.type === "fighter") {
                 enemyFire(e);
-                e.fireTimer = rand(1.2, 2.0) / diff;
+                e.fireTimer = rand(1.2, 2.0) / (diff * diffMode().fire);
             }
             if (e.type === "boss") {
                 enemyFire(e, -0.6);
                 enemyFire(e, 0);
                 enemyFire(e, 0.6);
-                e.fireTimer = rand(1.6, 2.2) / diff;
+                e.fireTimer = rand(1.6, 2.2) / (diff * diffMode().fire);
             }
         }
     }

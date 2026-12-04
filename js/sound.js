@@ -53,12 +53,11 @@ function initAudio() {
     audio.master.connect(compressor);
 
     audio.sfx = audio.ctx.createGain();
-    audio.sfx.gain.value = 0.7;
     audio.sfx.connect(audio.master);
 
     audio.music = audio.ctx.createGain();
-    audio.music.gain.value = 0.35;
     audio.music.connect(audio.master);
+    applyVolume();
 
     // білий шум для вибухів
     let length = audio.ctx.sampleRate;
@@ -293,6 +292,15 @@ function stopMusic() {
 
 function toggleMusic() {
     audio.musicOn = !audio.musicOn;
+}
+
+// гучність з Налаштувань (settings.js); 0.35 і 0.7 — "повна" гучність музики і звуків
+function applyVolume() {
+    if (!audio.ctx) {
+        return;
+    }
+    audio.music.gain.value = 0.35 * settings.music / 100;
+    audio.sfx.gain.value = 0.7 * settings.sfx / 100;
 }
 
 // після програшу музика вимикається (знову почнеться з новою грою)

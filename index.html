@@ -24,6 +24,7 @@
     <!-- Порядок важливий: спочатку обсервер, головний файл — останній -->
     <script src="js/observer.js" defer></script>
     <script src="js/save.js" defer></script>
+    <script src="js/settings.js" defer></script>
     <script src="js/upgrades.js" defer></script>
     <script src="js/sound.js" defer></script>
     <script src="js/levels.js" defer></script>
@@ -32,6 +33,7 @@
     <script src="js/player.js" defer></script>
     <script src="js/mechanics.js" defer></script>
     <script src="js/touch.js" defer></script>
+    <script src="js/hints.js" defer></script>
     <script src="js/main.js" defer></script>
 </head>
 <body>
@@ -141,6 +143,9 @@
     <!-- Великий напис посередині (рівень, бос, гіперстрибок) -->
     <div id="banner" class="banner"></div>
 
+    <!-- Підказка навчання (hints.js): з'являється внизу, гру не зупиняє -->
+    <div id="hint" class="hint" role="status"></div>
+
     <!-- ===== Меню ===== -->
     <div id="menu" class="overlay">
         <div class="menu-box">
@@ -151,6 +156,7 @@
                 <button type="button" id="continueBtn" class="btn btn-main hidden">Продовжити</button>
                 <button type="button" id="newGameBtn" class="btn">Нова гра</button>
                 <button type="button" id="hangarBtn" class="btn">Ангар</button>
+                <button type="button" id="settingsBtn" class="btn btn-icon" aria-label="Налаштування">⚙&#xFE0E;</button>
             </div>
 
             <!-- підказки для комп'ютера -->
@@ -194,7 +200,54 @@
             <p class="subtitle">Прогрес збережено</p>
             <div class="buttons">
                 <button type="button" id="resumeBtn" class="btn btn-main">Продовжити</button>
+                <button type="button" id="pauseSettingsBtn" class="btn">Налаштування</button>
                 <button type="button" id="pauseMenuBtn" class="btn">Головне меню</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===== Налаштування ===== -->
+    <div id="settingsMenu" class="overlay hidden">
+        <div class="menu-box settings-box">
+            <h1 class="title small-title">НАЛАШТУВАННЯ</h1>
+            <div class="settings-list">
+                <div class="set-name">Музика</div>
+                <div class="set-control">
+                    <input type="range" id="musicVol" min="0" max="100" step="5" aria-label="Гучність музики">
+                    <span id="musicVolText" class="set-value">70%</span>
+                </div>
+
+                <div class="set-name">Звуки</div>
+                <div class="set-control">
+                    <input type="range" id="sfxVol" min="0" max="100" step="5" aria-label="Гучність звуків">
+                    <span id="sfxVolText" class="set-value">80%</span>
+                </div>
+
+                <div class="set-name">Складність</div>
+                <div class="set-control set-column">
+                    <div id="diffButtons" class="segmented">
+                        <button type="button" data-diff="easy">Легко</button>
+                        <button type="button" data-diff="normal">Нормально</button>
+                        <button type="button" data-diff="hard">Складно</button>
+                    </div>
+                    <div id="diffText" class="set-note"></div>
+                </div>
+
+                <div class="set-name">Підказки</div>
+                <div class="set-control">
+                    <button type="button" id="hintsBtn" class="toggle">УВІМК</button>
+                    <span class="set-note">поради під час гри</span>
+                </div>
+
+                <div class="set-name">Економія батареї</div>
+                <div class="set-control">
+                    <button type="button" id="ecoBtn" class="toggle">ВИМК</button>
+                    <span class="set-note">30 кадрів/с — телефон менше гріється</span>
+                </div>
+            </div>
+            <div class="buttons">
+                <button type="button" id="tutorialBtn" class="btn">Пройти навчання знову</button>
+                <button type="button" id="settingsBackBtn" class="btn btn-main">Назад</button>
             </div>
         </div>
     </div>

@@ -48,6 +48,7 @@ function spawnPickup() {
     let html = '<div class="item-glow"></div>' + imgHtml(src);
     createEntityElement(p, type, html);
     entities.push(p);
+    observer.emit("pickupSpawned", p);
 }
 
 function updatePickup(p, dt) {
@@ -136,6 +137,9 @@ document.addEventListener("keydown", function (event) {
     if (dir !== null) {
         event.preventDefault();
         keys[dir] = true;
+        if (gameRunning && !paused) {
+            hintDone("dodge"); // гравець уміє маневрувати (hints.js)
+        }
     }
     if (event.code === "KeyE") {
         useEmp();
@@ -144,7 +148,11 @@ document.addEventListener("keydown", function (event) {
         toggleMusic();
     }
     if (event.code === "KeyP" || event.code === "Escape") {
-        togglePause();
+        if (settingsOpen()) {
+            closeSettings(); // спершу закрити налаштування (settings.js), а не знімати паузу під ними
+        } else {
+            togglePause();
+        }
     }
 });
 

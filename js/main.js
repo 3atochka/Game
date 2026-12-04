@@ -151,6 +151,7 @@ function update(dt) {
     updateLevel(dt);
     updatePlayer(dt);
     updateMechanics(dt);
+    updateHints(dt);
 
     for (let i = 0; i < entities.length; i += 1) {
         let e = entities[i];
@@ -199,7 +200,8 @@ function loop(now) {
     }
     // у меню й на екрані програшу зорі за вікном летять із 30 кадрами на секунду замість 60:
     // оку непомітно, а телефон працює вдвічі менше
-    if (!gameRunning && now - lastTime < 1000 / 30 - 4) {
+    // те саме під час гри, якщо в Налаштуваннях увімкнено «Економія батареї»
+    if ((!gameRunning || settings.eco) && now - lastTime < 1000 / 30 - 4) {
         return;
     }
     let dt = Math.min(0.05, (now - lastTime) / 1000 || 0);
