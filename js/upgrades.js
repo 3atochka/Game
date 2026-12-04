@@ -6,11 +6,12 @@
 
 const META_KEY = "starHunterMeta";
 
-// скільки кристалів за ворога (множиться на номер сектора)
-const CRYSTALS_FOR = { asteroid: 1, ufo: 2, fighter: 3, boss: 30 };
+// скільки кристалів за ворога (без множника сектора: інакше все прокачувалось за 1–2 забіги)
+const CRYSTALS_FOR = { asteroid: 1, ufo: 1, fighter: 2, boss: 10 };
 
-// ціна кожного з 5 рівнів покращення
-const UPGRADE_COSTS = [15, 30, 60, 100, 160];
+// ціна кожного з 5 рівнів покращення (усі 4 покращення до максимуму — 3200 💎,
+// це ~10 забігів середнього гравця: за симуляцією він заробляє ~300 💎 за забіг)
+const UPGRADE_COSTS = [40, 80, 140, 220, 320];
 const UPGRADE_MAX = UPGRADE_COSTS.length;
 
 let meta = {
@@ -122,7 +123,7 @@ observer.subscribe("enemyDestroyed", function (e) {
     if (e.kind !== "enemy" || !CRYSTALS_FOR[e.type]) {
         return; // збита плазма кристалів не дає
     }
-    let amount = CRYSTALS_FOR[e.type] * state.loop;
+    let amount = CRYSTALS_FOR[e.type];
     addCrystals(amount);
     let p = project(e.x, e.y, e.z);
     popup(p.x, p.y + 30, "+" + amount + " 💎", "#6df2ff");

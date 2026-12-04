@@ -12,7 +12,7 @@ const ENEMY_TYPES = {
     asteroid: { hp: 2, r: 0.32, score: 50 },
     ufo: { hp: 4, r: 0.45, score: 120 },
     fighter: { hp: 3, r: 0.4, score: 150 },
-    boss: { hp: 70, r: 1.6, score: 2500 }
+    boss: { hp: 55, r: 1.6, score: 2500 }
 };
 
 // Картинки ворогів (папка img/enemies)
@@ -77,7 +77,8 @@ function spawnEnemy(type) {
         y: 0,
         z: rand(9, 11),
         r: info.r,
-        hp: Math.round(info.hp * diff),
+        // бос міцнішає повільніше (+25% за сектор), інакше рівень з босом тягнувся б хвилину і більше
+        hp: Math.round(info.hp * (type === "boss" ? 1 + (state.loop - 1) * 0.25 : diff)),
         maxHp: 0,
         t: 0,
         flash: 0,
@@ -172,7 +173,7 @@ function updateEnemy(e, dt) {
             if (hitsShip(e.x, e.y, 0.6, 0.45)) {
                 let p = project(e.x, e.y, 0.5);
                 explosion(p.x, p.y, H * 0.12, ["#ffb02e", "#ff5b2e", "#fff2b0"]);
-                playerDamage(14 * difficulty());
+                playerDamage(14 * damageScale());
             }
         }
         return;
@@ -205,11 +206,11 @@ function updateEnemy(e, dt) {
             let diff = difficulty();
             if (e.type === "ufo") {
                 enemyFire(e);
-                e.fireTimer = rand(2.4, 3.6) / diff;
+                e.fireTimer = rand(2.0, 3.0) / diff; // трохи частіше, щоб і в 1-му секторі було цікаво
             }
             if (e.type === "fighter") {
                 enemyFire(e);
-                e.fireTimer = rand(1.4, 2.3) / diff;
+                e.fireTimer = rand(1.2, 2.0) / diff;
             }
             if (e.type === "boss") {
                 enemyFire(e, -0.6);
@@ -228,7 +229,7 @@ function updateShot(s, dt) {
     if (s.z < 0.3) {
         s.dead = true;
         if (hitsShip(s.x, s.y, 0.35, 0.3)) {
-            playerDamage(8 * difficulty());
+            playerDamage(8 * damageScale());
         } else {
             observer.emit("shotDodged"); // ухилився!
         }
