@@ -20,11 +20,11 @@ const ENEMY_TYPES = {
 // Боси: у кожної локації свій, зі своєю атакою (у levels.js рівень вказує, якого боса кликати)
 const BOSSES = {
     // Орбіта Землі: випускає рої дронів-камікадзе
-    carrier: { name: "ДРОНОНОСЕЦЬ", hp: 26, r: 1.35, score: 1200, crystals: 5, img: "img/enemies/carrier.webp" },
+    carrier: { name: "ДРОНОНОСЕЦЬ", hp: 26, r: 1.35, score: 1200, crystals: 3, img: "img/enemies/carrier.webp" },
     // Астероїдне поле: жбурляє розпечені астероїди і б'є гравітаційним променем
-    driller: { name: "ГРАВІТАЦІЙНИЙ БУР", hp: 30, r: 1.3, score: 1200, crystals: 5, img: "img/enemies/driller.webp" },
+    driller: { name: "ГРАВІТАЦІЙНИЙ БУР", hp: 30, r: 1.3, score: 1200, crystals: 3, img: "img/enemies/driller.webp" },
     // Флот прибульців: залпи плазми з трьох гармат і помічники-винищувачі
-    mother: { name: "МАТЕРИНСЬКИЙ КОРАБЕЛЬ", hp: 55, r: 1.6, score: 2500, crystals: 10, img: "img/enemies/boss.webp" }
+    mother: { name: "МАТЕРИНСЬКИЙ КОРАБЕЛЬ", hp: 55, r: 1.6, score: 2500, crystals: 8, img: "img/enemies/boss.webp" }
 };
 
 // Картинки ворогів (папка img/enemies)

@@ -9,12 +9,14 @@ const META_KEY = "starHunterMeta";
 // скидаються до 0 (так було при переході на новий баланс). Щоб скинути ще раз — збільш число.
 const META_VERSION = 2;
 
-// скільки кристалів за ворога (без множника сектора: інакше все прокачувалось за 1–2 забіги)
-const CRYSTALS_FOR = { asteroid: 1, ufo: 1, fighter: 2, kamikaze: 2, bigrock: 2, boss: 10 };
+// скільки кристалів за ворога (без множника сектора: інакше все прокачувалось за 1–2 забіги).
+// За босів — у BOSSES (enemies.js): дрононосець і бур по 3, материнський корабель 8
+const CRYSTALS_FOR = { asteroid: 1, ufo: 1, fighter: 1, kamikaze: 1, bigrock: 1 };
 
-// ціна кожного з 5 рівнів покращення (усі 4 покращення до максимуму — 3200 💎,
-// це ~10 забігів середнього гравця: за симуляцією він заробляє ~300 💎 за забіг)
-const UPGRADE_COSTS = [40, 80, 140, 220, 320];
+// ціна кожного з 5 рівнів покращення. Усі 4 покращення до максимуму — 7240 💎.
+// За симуляцією ботом середній гравець заробляє ~200 💎 за забіг без прокачки і ~400 з повною,
+// тож повна прокачка — це ~20 забігів (~2 години гри). Раніше (3200 💎) — лише ~5 забігів.
+const UPGRADE_COSTS = [60, 150, 300, 500, 800];
 const UPGRADE_MAX = UPGRADE_COSTS.length;
 
 let meta = {
@@ -25,20 +27,23 @@ let meta = {
 
 // ----- Що дає кожне покращення (lvl — від 0 до 5) -----
 
-function shotDamage(lvl) {          // шкода одного пострілу: 1 -> 2.5
-    return 1 + 0.3 * lvl;
+// Покращення помірні: з повною прокачкою середній гравець проходить приблизно вдвічі більше рівнів
+// (за симуляцією 8–11 → 17–23). Раніше вогнева міць зростала ×4.5, і корабель летів майже вічно.
+
+function shotDamage(lvl) {          // шкода одного пострілу: 1 -> 2
+    return 1 + 0.2 * lvl;
 }
 
-function maxHullFor(lvl) {          // запас корпусу: 100 -> 200
-    return 100 + 20 * lvl;
+function maxHullFor(lvl) {          // запас корпусу: 100 -> 175
+    return 100 + 15 * lvl;
 }
 
-function fireDelayFor(lvl) {        // перезарядка гармат, с: 0.13 -> ~0.07
-    return 0.13 * (1 - 0.09 * lvl);
+function fireDelayFor(lvl) {        // перезарядка гармат, с: 0.13 -> ~0.09 (темп ×1.43)
+    return 0.13 * (1 - 0.06 * lvl);
 }
 
-function shieldPowerFor(lvl) {      // у скільки разів міцніший і швидше заряджається щит: 1 -> 2.25
-    return 1 + 0.25 * lvl;
+function shieldPowerFor(lvl) {      // у скільки разів міцніший і швидше заряджається щит: 1 -> 2
+    return 1 + 0.2 * lvl;
 }
 
 const UPGRADES = [
@@ -60,7 +65,7 @@ const UPGRADES = [
         id: "fireRate",
         name: "Скорострільність",
         text: function (lvl) {
-            return "темп ×" + (0.13 / fireDelayFor(lvl)).toFixed(1);
+            return "темп ×" + (0.13 / fireDelayFor(lvl)).toFixed(2);
         }
     },
     {
@@ -122,7 +127,7 @@ function addCrystals(amount) {
 }
 
 observer.subscribe("enemyDestroyed", function (e) {
-    if (e.kind !== "enemy" || !CRYSTALS_FOR[e.type] || e.fragment) {
+    if (e.kind !== "enemy" || e.fragment || (e.type !== "boss" && !CRYSTALS_FOR[e.type])) {
         return; // збита плазма й уламки великого астероїда кристалів не дають
     }
     let base = e.type === "boss" ? BOSSES[e.bossKind].crystals : CRYSTALS_FOR[e.type];
