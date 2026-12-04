@@ -129,10 +129,13 @@ for (let i = 0; i < diffButtons.length; i += 1) {
     };
 }
 
+// вимкнув і знову ввімкнув підказки — навчання починається з початку
 document.getElementById("hintsBtn").onclick = function () {
     settings.hints = !settings.hints;
-    if (!settings.hints) {
-        hideHint(); // hints.js
+    if (settings.hints) {
+        resetTutorial(); // hints.js
+    } else {
+        hideHint();
     }
     saveSettings();
     drawSettings();
@@ -142,16 +145,4 @@ document.getElementById("ecoBtn").onclick = function () {
     settings.eco = !settings.eco;
     saveSettings();
     drawSettings();
-};
-
-document.getElementById("tutorialBtn").onclick = function () {
-    resetTutorial(); // hints.js
-    settings.hints = true;
-    saveSettings();
-    drawSettings();
-    this.textContent = "Навчання почнеться в наступній грі ✓";
-    let btn = this;
-    setTimeout(function () {
-        btn.textContent = "Пройти навчання знову";
-    }, 2500);
 };
